@@ -827,7 +827,7 @@ function hideProgressModal() {
 
 // 重置进度步骤
 function resetProgressSteps() {
-    const steps = document.querySelectorAll('.step');
+    const steps = document.querySelectorAll('.progress-steps-vertical .step');
     const progressFill = document.getElementById('progressFill');
     const progressText = document.getElementById('progressText');
     
@@ -1549,7 +1549,7 @@ function showInspirationProgressModal() {
                 <div class="modal-header">
                     <h3>AI创作中</h3>
                     <div class="progress-icon">
-                        <i class="fas fa-sparkles fa-spin"></i>
+                        <i class="fas fa-sparkles" style="animation: spin 2s linear infinite; color: #667eea;"></i>
                     </div>
                 </div>
                 <div class="modal-content">
@@ -1562,22 +1562,28 @@ function showInspirationProgressModal() {
                             <div class="step-icon">
                                 <i class="fas fa-lightbulb"></i>
                             </div>
-                            <div class="step-text">分析主题</div>
-                            <div class="step-status"></div>
+                            <div class="step-content">
+                                <div class="step-text">分析主题</div>
+                                <div class="step-status"></div>
+                            </div>
                         </div>
                         <div class="step" id="step2">
                             <div class="step-icon">
                                 <i class="fas fa-edit"></i>
                             </div>
-                            <div class="step-text">生成内容</div>
-                            <div class="step-status"></div>
+                            <div class="step-content">
+                                <div class="step-text">生成内容</div>
+                                <div class="step-status"></div>
+                            </div>
                         </div>
                         <div class="step" id="step3">
                             <div class="step-icon">
                                 <i class="fas fa-check"></i>
                             </div>
-                            <div class="step-text">优化完成</div>
-                            <div class="step-status"></div>
+                            <div class="step-content">
+                                <div class="step-text">优化完成</div>
+                                <div class="step-status"></div>
+                            </div>
                         </div>
                     </div>
                     <div class="progress-bar-container">
@@ -1683,7 +1689,7 @@ function startRealTimeProgress() {
  * 更新进度步骤状态（图片生成用）
  */
 function updateProgressSteps(activeStep) {
-    const stepElements = document.querySelectorAll('.progress-steps .step');
+    const stepElements = document.querySelectorAll('.progress-steps-vertical .step');
     stepElements.forEach((step, index) => {
         step.classList.remove('active', 'completed');
         if (index < activeStep) {
@@ -1698,7 +1704,7 @@ function updateProgressSteps(activeStep) {
  * 更新灵感生成进度步骤状态
  */
 function updateInspirationProgressSteps(activeStep) {
-    const stepElements = document.querySelectorAll('.progress-steps-vertical .step');
+    const stepElements = document.querySelectorAll('.inspiration-progress-modal .progress-steps-vertical .step');
     stepElements.forEach((step, index) => {
         step.classList.remove('active', 'completed');
         if (index < activeStep) {
@@ -1736,6 +1742,71 @@ function cancelImageGeneration() {
     }
     
     showNotification('已取消图片生成', 'info');
+}
+
+/**
+ * 显示自定义创作灵感弹窗
+ */
+function showCustomInspirationModal() {
+    const modal = document.getElementById('customInspirationModal');
+    modal.style.display = 'flex';
+    
+    // 聚焦到输入框
+    setTimeout(() => {
+        document.getElementById('customTopic').focus();
+    }, 100);
+}
+
+/**
+ * 关闭自定义创作灵感弹窗
+ */
+function closeCustomInspirationModal() {
+    const modal = document.getElementById('customInspirationModal');
+    modal.style.display = 'none';
+    
+    // 清空输入框
+    document.getElementById('customTopic').value = '';
+}
+
+/**
+ * 确认自定义创作灵感
+ */
+function confirmCustomInspiration() {
+    const customTopic = document.getElementById('customTopic').value.trim();
+    
+    if (!customTopic) {
+        showNotification('请输入创作主题', 'error');
+        return;
+    }
+    
+    if (customTopic.length > 20) {
+        showNotification('主题不能超过20个字符', 'error');
+        return;
+    }
+    
+    // 关闭自定义弹窗
+    closeCustomInspirationModal();
+    
+    // 设置当前灵感类型为自定义主题
+    currentInspirationType = customTopic;
+    
+    // 检查API密钥并开始生成
+    const mainApiKey = document.getElementById('api_key').value.trim();
+    const storedApiKey = localStorage.getItem('deepseek_api_key');
+    const apiKey = mainApiKey || storedApiKey;
+    
+    console.log('自定义创作 - 主表单API密钥:', mainApiKey ? '已存在' : '不存在');
+    console.log('自定义创作 - 存储的API密钥:', storedApiKey ? '已存在' : '不存在');
+    console.log('自定义创作 - 最终API密钥:', apiKey ? '已存在' : '不存在');
+    console.log('自定义创作 - 当前灵感类型:', currentInspirationType);
+    
+    if (!apiKey || apiKey.length === 0) {
+        console.log('自定义创作 - 显示API密钥弹窗');
+        showApiKeyModal('inspiration');
+    } else {
+        console.log('自定义创作 - 直接生成灵感');
+        generateInspirationWithApiKey(apiKey);
+    }
 }
 
 /**

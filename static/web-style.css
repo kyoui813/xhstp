@@ -219,7 +219,7 @@ body {
     display: grid;
     grid-template-columns: 1fr 2fr;
     gap: 30px;
-    align-items: start;
+    align-items: stretch;
 }
 
 /* ===== 左侧信息面板 ===== */
@@ -498,6 +498,9 @@ body {
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.2);
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
 }
 
 .form-container {
@@ -1072,7 +1075,7 @@ body {
     max-width: 500px;
     width: 90%;
     max-height: 80vh;
-    overflow: hidden;
+    overflow-y: auto;
     animation: modalSlideIn 0.4s ease-out;
 }
 
@@ -1315,7 +1318,7 @@ body {
     max-width: 500px;
     width: 90%;
     max-height: 80vh;
-    overflow: hidden;
+    overflow-y: auto;
     animation: modalSlideIn 0.4s ease-out;
 }
 
@@ -1334,9 +1337,15 @@ body {
     font-weight: 600;
 }
 
-.progress-icon {
+.inspiration-progress-modal .progress-icon {
     font-size: 24px;
-    color: #ffd700;
+    color: #667eea;
+    animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
 }
 
 .inspiration-progress-modal .modal-content {
@@ -1546,13 +1555,24 @@ body {
 
 .progress-steps-vertical .step {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 15px;
     padding: 15px 20px;
     background: #f8f9fa;
     border-radius: 12px;
     border-left: 4px solid #e1e5e9;
     transition: all 0.3s ease;
+    position: relative;
+}
+
+.progress-steps-vertical .step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 35px;
+    top: 55px;
+    bottom: -15px;
+    width: 2px;
+    background: #e1e5e9;
 }
 
 .progress-steps-vertical .step-icon {
@@ -1571,12 +1591,19 @@ body {
     font-size: 18px;
 }
 
-.progress-steps-vertical .step-text {
+.progress-steps-vertical .step-content {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.progress-steps-vertical .step-text {
     font-size: 16px;
     font-weight: 600;
     color: #666;
     transition: all 0.3s ease;
+    margin: 0;
 }
 
 .progress-steps-vertical .step-status {
@@ -1606,21 +1633,21 @@ body {
 }
 
 .progress-steps-vertical .step.completed {
-    background: rgba(40, 167, 69, 0.1);
-    border-left-color: #28a745;
+    background: rgba(102, 126, 234, 0.1);
+    border-left-color: #667eea;
 }
 
 .progress-steps-vertical .step.completed .step-icon {
-    background: #28a745;
+    background: #667eea;
     color: white;
 }
 
 .progress-steps-vertical .step.completed .step-text {
-    color: #28a745;
+    color: #667eea;
 }
 
 .progress-steps-vertical .step.completed .step-status {
-    background: #28a745;
+    background: #667eea;
     position: relative;
 }
 
@@ -1634,6 +1661,158 @@ body {
     transform: translate(-50%, -50%);
     color: white;
     font-size: 10px;
+}
+
+/* ===== 自定义创作灵感弹窗样式 ===== */
+.custom-inspiration-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10002;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.custom-inspiration-modal .modal-container {
+    position: relative;
+    background: #ffffff;
+    border-radius: 24px;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
+    max-width: 500px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    animation: modalSlideIn 0.4s ease-out;
+}
+
+.custom-inspiration-modal .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 30px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.custom-inspiration-modal .modal-header h3 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.custom-inspiration-modal .modal-content {
+    padding: 30px;
+}
+
+.custom-inspiration-modal .modal-description {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    padding: 20px;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+    border-radius: 16px;
+    border-left: 4px solid #667eea;
+}
+
+.custom-inspiration-modal .modal-description i {
+    font-size: 24px;
+    color: #667eea;
+}
+
+.custom-inspiration-modal .modal-description p {
+    margin: 0;
+    font-size: 16px;
+    color: #555;
+    line-height: 1.5;
+}
+
+.custom-input-group {
+    margin-bottom: 25px;
+}
+
+.custom-input-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #333;
+    font-size: 16px;
+}
+
+.custom-input-group input {
+    width: 100%;
+    padding: 15px 20px;
+    border: 2px solid #e1e5e9;
+    border-radius: 12px;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+.custom-input-group input:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.input-tip {
+    margin-top: 8px;
+    font-size: 14px;
+    color: #999;
+    text-align: right;
+}
+
+.custom-inspiration-modal .modal-actions {
+    display: flex;
+    gap: 15px;
+    padding: 0 30px 30px;
+}
+
+.custom-inspiration-modal .modal-cancel,
+.custom-inspiration-modal .modal-confirm {
+    flex: 1;
+    padding: 15px 25px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.custom-inspiration-modal .modal-cancel {
+    background: #f8f9fa;
+    color: #666;
+}
+
+.custom-inspiration-modal .modal-cancel:hover {
+    background: #e9ecef;
+    transform: translateY(-2px);
+}
+
+.custom-inspiration-modal .modal-confirm {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+}
+
+.custom-inspiration-modal .modal-confirm:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+}
+
+.custom-inspiration-modal .modal-confirm:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
 }
 
 /* ===== 头像裁剪弹窗样式 ===== */
@@ -1928,6 +2107,8 @@ body {
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
     max-width: 500px;
     width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
     text-align: center;
 }
 
@@ -2063,7 +2244,7 @@ body {
 
 .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #3498db, #2ecc71);
+    background: linear-gradient(90deg, #667eea, #764ba2);
     border-radius: 4px;
     width: 0%;
     transition: width 0.5s ease;

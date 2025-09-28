@@ -256,13 +256,23 @@ class AIContentProcessor:
                 }
             }
             
+            # 检查是否为自定义主题
             if inspiration_type not in prompt_templates:
-                return {
-                    'success': False,
-                    'error': f'不支持的类型: {inspiration_type}'
+                # 自定义主题处理
+                template = {
+                    'main_prompt': f'请生成一篇小红书风格的"{inspiration_type}"分享内容，要求：',
+                    'requirements': f'''
+1. 主标题：吸引眼球，10-20字，突出{inspiration_type}的核心价值
+2. 副标题：补充说明，增加吸引力，可选
+3. 正文：500-800字，围绕"{inspiration_type}"主题分享实用内容、经验心得、技巧方法
+4. 语言风格：亲切自然，像在和朋友分享，多用感叹号、emoji
+5. 内容结构：开头吸引注意，中间分享干货，结尾总结升华
+6. 小红书特色：真实体验、实用技巧、情感共鸣
+7. 主题相关性：内容必须紧密围绕"{inspiration_type}"展开
+                    '''
                 }
-            
-            template = prompt_templates[inspiration_type]
+            else:
+                template = prompt_templates[inspiration_type]
             
             # 构建完整的提示词
             full_prompt = f"""

@@ -47,7 +47,10 @@ class ImageGenerator:
         # 处理头像样式
         if avatar_path and os.path.exists(avatar_path):
             # 使用用户上传的头像
-            avatar_style = f'style="background-image: url(\'{avatar_path}\'); background-size: cover; background-position: center;"'
+            # 转换为正确的file://协议路径
+            abs_avatar_path = os.path.abspath(avatar_path).replace('\\', '/')
+            avatar_style = f'style="background-image: url(\'file:///{abs_avatar_path}\'); background-size: cover; background-position: center;"'
+            print(f"使用用户头像: {abs_avatar_path}")
         else:
             # 使用默认头像
             default_avatar_path = os.path.join(os.path.dirname(__file__), 'tests', 'reference', 'top.jpg')
@@ -55,9 +58,11 @@ class ImageGenerator:
                 # 转换为绝对路径
                 abs_avatar_path = os.path.abspath(default_avatar_path).replace('\\', '/')
                 avatar_style = f'style="background-image: url(\'file:///{abs_avatar_path}\'); background-size: cover; background-position: center;"'
+                print(f"使用默认头像: {abs_avatar_path}")
             else:
                 # 如果默认头像也不存在，使用占位符样式
                 avatar_style = 'style="background: #f0f0f0; border: 3px solid #ddd;"'
+                print("使用占位符头像")
         
         # 替换模板变量
         html_content = template_content.replace('{{ main_title }}', main_title)

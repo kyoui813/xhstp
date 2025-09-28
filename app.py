@@ -166,6 +166,11 @@ def generate():
         avatar_data = request.form.get('avatar_data')
         avatar_path = None
         
+        app.logger.info(f"收到头像数据: {'是' if avatar_data else '否'}")
+        if avatar_data:
+            app.logger.info(f"头像数据长度: {len(avatar_data)}")
+            app.logger.info(f"头像数据前100字符: {avatar_data[:100]}")
+        
         if avatar_data:
             try:
                 # 保存头像数据为临时文件
@@ -184,12 +189,14 @@ def generate():
                     with open(avatar_path, 'wb') as f:
                         f.write(image_data)
                     
-                    app.logger.info(f"头像已保存: {avatar_filename}")
+                    app.logger.info(f"头像已保存: {avatar_filename}, 路径: {avatar_path}")
                 else:
                     app.logger.warning("无效的头像数据格式")
             except Exception as e:
                 app.logger.error(f"头像保存失败: {str(e)}")
                 avatar_path = None
+        else:
+            app.logger.info("没有收到头像数据，将使用默认头像")
         
         # AI内容处理
         try:
@@ -221,6 +228,9 @@ def generate():
             avatar_file_path = None
             if avatar_path:
                 avatar_file_path = str(avatar_path)
+                app.logger.info(f"传递头像路径给图片生成器: {avatar_file_path}")
+            else:
+                app.logger.info("没有头像路径，将使用默认头像")
             
             generated_images = image_generator.generate_images(content_result, banner_path, avatar_path=avatar_file_path)
             
