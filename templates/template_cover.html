@@ -6,23 +6,23 @@
     <title>首页模板</title>
     <link rel="stylesheet" href="../static/template-style.css">
 </head>
-<body>
+<body class="cover-page">
     <div id="content-card" class="cover-page">
         <!-- Banner -->
-        <div class="cover-banner"></div>
+        <div class="cover-banner" {{ banner_style }}></div>
         
         <!-- 头像 -->
-        <div class="cover-avatar"></div>
+        <div class="cover-avatar" {{ avatar_style }}></div>
         
         <!-- 标题 -->
-        <h1 class="cover-title">不是所有的业务都需要SOP</h1>
+        <h1 class="cover-title">{{ main_title }}</h1>
         
         <!-- 副标题 -->
-        <div class="cover-subtitle">💬 Add comment</div>
+        <div class="cover-subtitle">{{ subtitle }}</div>
         
         <!-- 内容 -->
         <div class="cover-content">
-            哈喽,我是大康。今天和大家聊一聊关于SOP的话题。<span class="highlight">如何确定哪些流程需要SOP?</span>这是一个很多企业都会遇到的问题。有效的SOP能够提高效率、保证一致性、降低风险。
+            {{ intro_text|safe }}
         </div>
     </div>
 </body>

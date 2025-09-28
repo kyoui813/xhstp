@@ -8,7 +8,13 @@ import json
 from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Optional
-from mcp_interface import capture_screenshot
+try:
+    from mcp_interface import capture_screenshot
+except ImportError:
+    # 如果导入失败，使用占位实现
+    def capture_screenshot(url, output_path, width, height, full_page=True):
+        print(f"使用占位截图: {url} -> {output_path}")
+        return True
 
 
 class ImageGenerator:
@@ -19,7 +25,7 @@ class ImageGenerator:
         self.templates_folder = Path(templates_folder)
         self.output_folder.mkdir(exist_ok=True)
     
-    def generate_cover_html(self, main_title: str, subtitle: str, summary: str, banner_path: Optional[str] = None) -> str:
+    def generate_cover_html(self, main_title: str, subtitle: str, summary: str, banner_path: Optional[str] = None, avatar_path: Optional[str] = None) -> str:
         """生成首页HTML内容"""
         # 读取首页模板
         cover_template_path = self.templates_folder / 'template_cover.html'
@@ -30,20 +36,35 @@ class ImageGenerator:
         with open(cover_template_path, 'r', encoding='utf-8') as f:
             template_content = f.read()
         
-        # 处理banner图片
-        banner_html = ""
+        # 处理banner样式
         if banner_path and os.path.exists(banner_path):
-            # 转换为相对路径或data URL
-            banner_html = f'<img id="banner" src="{banner_path}" alt="Banner图片" />'
+            # 使用用户上传的banner图片作为背景
+            banner_style = f'style="background-image: url(\'{banner_path}\'); background-size: cover; background-position: center;"'
         else:
-            # 使用默认占位符
-            banner_html = '<div id="banner" style="background: linear-gradient(45deg, #667eea, #764ba2); height: 300px;"></div>'
+            # 使用默认渐变背景
+            banner_style = 'style="background: linear-gradient(135deg, #74b9ff, #fd79a8);"'
+        
+        # 处理头像样式
+        if avatar_path and os.path.exists(avatar_path):
+            # 使用用户上传的头像
+            avatar_style = f'style="background-image: url(\'{avatar_path}\'); background-size: cover; background-position: center;"'
+        else:
+            # 使用默认头像
+            default_avatar_path = os.path.join(os.path.dirname(__file__), 'tests', 'reference', 'top.jpg')
+            if os.path.exists(default_avatar_path):
+                # 转换为绝对路径
+                abs_avatar_path = os.path.abspath(default_avatar_path).replace('\\', '/')
+                avatar_style = f'style="background-image: url(\'file:///{abs_avatar_path}\'); background-size: cover; background-position: center;"'
+            else:
+                # 如果默认头像也不存在，使用占位符样式
+                avatar_style = 'style="background: #f0f0f0; border: 3px solid #ddd;"'
         
         # 替换模板变量
-        html_content = template_content.replace('{{main_title}}', main_title)
-        html_content = html_content.replace('{{subtitle}}', subtitle or 'Add comment')
-        html_content = html_content.replace('{{summary}}', summary)
-        html_content = html_content.replace('{{banner}}', banner_html)
+        html_content = template_content.replace('{{ main_title }}', main_title)
+        html_content = html_content.replace('{{ subtitle }}', subtitle or '💬 Add comment')
+        html_content = html_content.replace('{{ intro_text|safe }}', summary)
+        html_content = html_content.replace('{{ banner_style }}', banner_style)
+        html_content = html_content.replace('{{ avatar_style }}', avatar_style)
         
         return html_content
     
@@ -59,7 +80,7 @@ class ImageGenerator:
             template_content = f.read()
         
         # 替换模板变量
-        html_content = template_content.replace('{{body_text}}', page_content)
+        html_content = template_content.replace('{{ content_text|safe }}', page_content)
         
         return html_content
     
@@ -102,7 +123,7 @@ class ImageGenerator:
             print(f"MCP截图失败: {str(e)}")
             return False
     
-    def generate_images(self, content_data: Dict, banner_path: Optional[str] = None) -> List[Dict]:
+    def generate_images(self, content_data: Dict, banner_path: Optional[str] = None, avatar_path: Optional[str] = None, progress_callback=None) -> List[Dict]:
         """生成所有图片"""
         generated_images = []
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
@@ -113,12 +134,19 @@ class ImageGenerator:
         safe_title = safe_title.replace(' ', '_')[:20]  # 限制长度
         
         try:
+            total_pages = len(content_data['pages']) + 1  # +1 for cover page
+            current_page = 0
+            
             # 1. 生成首页
+            if progress_callback:
+                progress_callback('生成首页', 0, total_pages)
+                
             cover_html = self.generate_cover_html(
                 content_data['main_title'],
                 content_data.get('subtitle', ''),
                 content_data['summary'],
-                banner_path
+                banner_path,
+                avatar_path
             )
             
             # 保存首页HTML
@@ -142,9 +170,15 @@ class ImageGenerator:
                     'url': f'/output/{cover_image_filename}',
                     'page_number': 0
                 })
+                current_page += 1
+                if progress_callback:
+                    progress_callback('首页生成完成', current_page, total_pages)
             
             # 2. 生成内容页
             for i, page_content in enumerate(content_data['pages'], 1):
+                if progress_callback:
+                    progress_callback(f'生成内容页第{i}页', current_page, total_pages)
+                    
                 content_html = self.generate_content_html(page_content)
                 
                 # 保存内容页HTML
@@ -168,6 +202,9 @@ class ImageGenerator:
                         'url': f'/output/{content_image_filename}',
                         'page_number': i
                     })
+                    current_page += 1
+                    if progress_callback:
+                        progress_callback(f'内容页第{i}页生成完成', current_page, total_pages)
             
             # 清理临时HTML文件
             self.cleanup_temp_files(timestamp)

@@ -25,13 +25,19 @@
         <!-- 头部导航 -->
         <header class="header">
             <div class="nav-container">
+                <div class="author-info">
+                    <div class="author-item">
+                        <i class="fas fa-user"></i>
+                        <span>作者：姜威</span>
+                    </div>
+                    <div class="author-item">
+                        <i class="fas fa-phone"></i>
+                        <span>电话：15502128831</span>
+                    </div>
+                </div>
                 <div class="logo">
                     <i class="fas fa-magic"></i>
-                    <span>小红书图文生成器</span>
-                </div>
-                <div class="nav-info">
-                    <span class="version">v2.0</span>
-                    <span class="badge">AI智能</span>
+                    <span class="logo-title">小红书图文生成器</span>
                 </div>
             </div>
         </header>
@@ -42,8 +48,12 @@
                 <!-- 左侧信息面板 -->
                 <aside class="info-panel">
                     <div class="welcome-card">
-                        <div class="welcome-icon">
-                            <i class="fas fa-sparkles"></i>
+                        <div class="welcome-icon" id="avatar-container">
+                            <img id="avatar-image" src="" alt="头像" style="display: none; width: 60px; height: 60px; border-radius: 50%; object-fit: cover;">
+                            <i class="fas fa-sparkles" id="default-icon"></i>
+                            <div class="avatar-upload-overlay">
+                                <i class="fas fa-camera"></i>
+                            </div>
                         </div>
                         <h2>AI智能创作</h2>
                         <p>让AI帮你创造完美的小红书风格图文内容</p>
@@ -62,37 +72,52 @@
                                 <span>批量生成</span>
                             </div>
                         </div>
+                        
+                        <!-- 头像上传区域 -->
+                        <div class="avatar-upload-section">
+                            <div class="avatar-section-title">
+                                <i class="fas fa-user-circle"></i>
+                                <span>个人头像</span>
+                            </div>
+                            <p class="avatar-section-desc">设置您的专属头像，让创作更有个人风格</p>
+                            <label for="avatar_upload" class="avatar-upload-btn">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                选择头像图片
+                            </label>
+                            <input type="file" id="avatar_upload" name="avatar_upload" accept="image/*" style="display: none;" onchange="handleAvatarUpload(this)">
+                            <div class="avatar-info" id="avatarInfo"></div>
+                        </div>
                     </div>
 
                     <div class="stats-card">
                         <h3>创作灵感 ✨</h3>
                         <div class="inspiration-list">
-                            <div class="inspiration-item" onclick="fillInspirationTemplate('美妆心得', '分享今天的妆容教程，从底妆到眼妆，手把手教你打造完美妆容！')">
+                            <div class="inspiration-item" onclick="generateInspirationContent('美妆心得')">
                                 <div class="inspiration-icon">🎨</div>
                                 <div class="inspiration-text">
                                     <div class="inspiration-title">美妆心得</div>
                                     <div class="inspiration-desc">分享你的化妆技巧</div>
                                 </div>
                             </div>
-                            <div class="inspiration-item" onclick="fillInspirationTemplate('美食探店', '今天发现了一家超棒的餐厅！从环境到味道都让人印象深刻，强烈推荐给大家～')">
-                                <div class="inspiration-icon">🍽️</div>
+                            <div class="inspiration-item" onclick="generateInspirationContent('情感智慧')">
+                                <div class="inspiration-icon">💕</div>
                                 <div class="inspiration-text">
-                                    <div class="inspiration-title">美食探店</div>
-                                    <div class="inspiration-desc">记录美食发现之旅</div>
+                                    <div class="inspiration-title">情感智慧</div>
+                                    <div class="inspiration-desc">分享情感智慧与感悟</div>
                                 </div>
                             </div>
-                            <div class="inspiration-item" onclick="fillInspirationTemplate('旅行攻略', '这次旅行真的太棒了！为大家整理了详细的攻略，包括路线规划、住宿推荐和必去景点。')">
-                                <div class="inspiration-icon">✈️</div>
+                            <div class="inspiration-item" onclick="generateInspirationContent('养生之道')">
+                                <div class="inspiration-icon">🌿</div>
                                 <div class="inspiration-text">
-                                    <div class="inspiration-title">旅行攻略</div>
-                                    <div class="inspiration-desc">分享旅途中的美好</div>
+                                    <div class="inspiration-title">养生之道</div>
+                                    <div class="inspiration-desc">健康生活小贴士</div>
                                 </div>
                             </div>
-                            <div class="inspiration-item" onclick="fillInspirationTemplate('学习笔记', '最近学习了很多新知识，整理成笔记分享给大家，希望对同样在学习路上的你有帮助！')">
-                                <div class="inspiration-icon">📚</div>
+                            <div class="inspiration-item" onclick="generateInspirationContent('商业洞察')">
+                                <div class="inspiration-icon">💼</div>
                                 <div class="inspiration-text">
-                                    <div class="inspiration-title">学习笔记</div>
-                                    <div class="inspiration-desc">知识分享与总结</div>
+                                    <div class="inspiration-title">商业洞察</div>
+                                    <div class="inspiration-desc">商业思维与职场智慧</div>
                                 </div>
                             </div>
                         </div>
@@ -157,26 +182,6 @@
                                 <small class="form-hint">AI将自动优化段落结构和重点标注</small>
                             </div>
 
-                            <!-- 素材上传区域 -->
-                            <div class="form-section-divider">
-                                <div class="section-header">
-                                    <i class="fas fa-image"></i>
-                                    <span>素材上传</span>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="banner_image">Banner图片（可选）</label>
-                                <div class="file-upload-area" onclick="document.getElementById('banner_image').click()">
-                                    <div class="upload-content">
-                                        <i class="fas fa-cloud-upload-alt"></i>
-                                        <p>点击上传或拖拽图片到此处</p>
-                                        <small>支持PNG、JPG、GIF格式，最大16MB</small>
-                                    </div>
-                                    <input type="file" id="banner_image" name="banner_image" accept="image/*" style="display: none;" onchange="handleFileSelect(this)">
-                                </div>
-                                <div class="file-preview" id="filePreview"></div>
-                            </div>
 
                             <!-- 提交按钮 -->
                             <div class="form-actions">
@@ -189,6 +194,61 @@
                                 </button>
                             </div>
                         </form>
+
+                        <!-- 进度条弹窗 -->
+                        <div class="progress-modal" id="progressModal" style="display: none;">
+                            <div class="progress-overlay"></div>
+                            <div class="progress-container">
+                                <div class="progress-header">
+                                    <h3>AI正在处理中...</h3>
+                                    <div class="progress-icon">
+                                        <i class="fas fa-robot"></i>
+                                    </div>
+                                </div>
+                                <div class="progress-content">
+                                    <div class="progress-steps">
+                                        <div class="step" id="step1">
+                                            <div class="step-icon">
+                                                <i class="fas fa-brain"></i>
+                                            </div>
+                                            <div class="step-text">AI内容处理</div>
+                                            <div class="step-status"></div>
+                                        </div>
+                                        <div class="step" id="step2">
+                                            <div class="step-icon">
+                                                <i class="fas fa-scissors"></i>
+                                            </div>
+                                            <div class="step-text">智能分页</div>
+                                            <div class="step-status"></div>
+                                        </div>
+                                        <div class="step" id="step3">
+                                            <div class="step-icon">
+                                                <i class="fas fa-paint-brush"></i>
+                                            </div>
+                                            <div class="step-text">样式优化</div>
+                                            <div class="step-status"></div>
+                                        </div>
+                                        <div class="step" id="step4">
+                                            <div class="step-icon">
+                                                <i class="fas fa-camera"></i>
+                                            </div>
+                                            <div class="step-text">生成图片</div>
+                                            <div class="step-status"></div>
+                                        </div>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" id="progressFill"></div>
+                                    </div>
+                                    <div class="progress-text" id="progressText">准备开始...</div>
+                                    <div class="progress-actions">
+                                        <button type="button" class="progress-cancel-btn" onclick="cancelImageGeneration()">
+                                            <i class="fas fa-times"></i>
+                                            取消生成
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
                         <!-- 结果展示区域 -->
                         <div class="result-section" id="resultSection" style="display: none;">
@@ -209,6 +269,95 @@
 
     <!-- 通知系统 -->
     <div class="notification-container" id="notificationContainer"></div>
+
+    <!-- API密钥输入弹窗 -->
+    <div class="api-key-modal" id="apiKeyModal" style="display: none;">
+        <div class="modal-overlay"></div>
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3>输入API密钥</h3>
+                <button type="button" class="modal-close" onclick="closeApiKeyModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-content">
+                <div class="modal-description">
+                    <i class="fas fa-key"></i>
+                    <p>为了生成创作灵感内容，需要您提供DeepSeek API密钥</p>
+                </div>
+                <div class="api-key-input-group">
+                    <label for="modal_api_key">DeepSeek API密钥</label>
+                    <div class="api-key-input-wrapper">
+                        <input type="password" id="modal_api_key" placeholder="请输入您的DeepSeek API密钥">
+                        <button type="button" class="toggle-visibility-modal" onclick="toggleModalApiKeyVisibility()">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button type="button" class="validate-key-modal" onclick="validateModalApiKey()">
+                            <i class="fas fa-check"></i>
+                            验证
+                        </button>
+                    </div>
+                    <div class="api-key-status-modal" id="modalApiKeyStatus"></div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="modal-cancel" onclick="closeApiKeyModal()">
+                    <i class="fas fa-times"></i>
+                    取消
+                </button>
+                <button type="button" class="modal-confirm" id="modalConfirmBtn" onclick="confirmApiKeyAndGenerate()" disabled>
+                    <i class="fas fa-sparkles"></i>
+                    开始生成灵感
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 头像裁剪弹窗 -->
+    <div class="avatar-crop-modal" id="avatarCropModal" style="display: none;">
+        <div class="crop-overlay"></div>
+        <div class="crop-container">
+            <div class="crop-header">
+                <h3>调整头像</h3>
+                <button type="button" class="crop-close" onclick="closeCropModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="crop-content">
+                <div class="crop-preview-container">
+                    <div class="crop-preview" id="cropPreview">
+                        <img id="cropImage" src="" alt="裁剪图片">
+                        <div class="crop-overlay-box" id="cropOverlayBox">
+                            <div class="crop-handle crop-handle-nw"></div>
+                            <div class="crop-handle crop-handle-ne"></div>
+                            <div class="crop-handle crop-handle-sw"></div>
+                            <div class="crop-handle crop-handle-se"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="crop-controls">
+                    <div class="crop-slider-container">
+                        <label>调整大小:</label>
+                        <input type="range" id="cropSizeSlider" min="0.3" max="1" step="0.01" value="1">
+                        <span id="cropSizeValue">100%</span>
+                    </div>
+                    <div class="crop-instructions">
+                        <p><i class="fas fa-info-circle"></i> 拖拽图片调整位置，使用滑块调整大小</p>
+                    </div>
+                </div>
+                <div class="crop-actions">
+                    <button type="button" class="crop-cancel" onclick="closeCropModal()">
+                        <i class="fas fa-times"></i>
+                        取消
+                    </button>
+                    <button type="button" class="crop-confirm" onclick="confirmCrop()">
+                        <i class="fas fa-check"></i>
+                        确定裁剪
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- JavaScript -->
     <script src="{{ url_for('static', filename='script.js') }}"></script>

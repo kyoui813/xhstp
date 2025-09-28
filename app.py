@@ -77,6 +77,54 @@ def validate_key():
             'message': '验证过程出现错误，请稍后重试'
         }), 500
 
+@app.route('/generate_inspiration', methods=['POST'])
+def generate_inspiration():
+    """生成创作灵感内容"""
+    try:
+        data = request.get_json()
+        inspiration_type = data.get('inspiration_type', '').strip()
+        api_key = data.get('api_key', '').strip()
+        
+        if not inspiration_type or not api_key:
+            return jsonify({
+                'success': False,
+                'message': '缺少必要参数'
+            })
+        
+        # 验证API密钥
+        if not validate_deepseek_api_key(api_key):
+            return jsonify({
+                'success': False,
+                'message': 'API密钥无效'
+            })
+        
+        # 初始化AI处理器
+        ai_processor = AIContentProcessor(api_key)
+        
+        # 生成灵感内容
+        app.logger.info(f"开始生成{inspiration_type}创作灵感")
+        inspiration_result = ai_processor.generate_inspiration(inspiration_type)
+        
+        if inspiration_result['success']:
+            return jsonify({
+                'success': True,
+                'main_title': inspiration_result['main_title'],
+                'subtitle': inspiration_result['subtitle'],
+                'body_text': inspiration_result['body_text']
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'message': f'生成失败: {inspiration_result["error"]}'
+            })
+            
+    except Exception as e:
+        app.logger.error(f"生成创作灵感错误: {str(e)}")
+        return jsonify({
+            'success': False,
+            'message': '服务器错误，请稍后重试'
+        })
+
 @app.route('/generate', methods=['POST'])
 def generate():
     """图片生成路由"""
@@ -114,6 +162,35 @@ def generate():
                     'message': '不支持的图片格式，请上传PNG、JPG、JPEG、GIF或WebP格式的图片'
                 })
         
+        # 处理头像数据
+        avatar_data = request.form.get('avatar_data')
+        avatar_path = None
+        
+        if avatar_data:
+            try:
+                # 保存头像数据为临时文件
+                import base64
+                if avatar_data.startswith('data:image'):
+                    # 移除data:image前缀
+                    header, data = avatar_data.split(',', 1)
+                    image_data = base64.b64decode(data)
+                    
+                    # 生成头像文件名
+                    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                    avatar_filename = f"avatar_{timestamp}_{uuid.uuid4().hex[:8]}.jpg"
+                    avatar_path = app.config['UPLOAD_FOLDER'] / avatar_filename
+                    
+                    # 保存头像文件
+                    with open(avatar_path, 'wb') as f:
+                        f.write(image_data)
+                    
+                    app.logger.info(f"头像已保存: {avatar_filename}")
+                else:
+                    app.logger.warning("无效的头像数据格式")
+            except Exception as e:
+                app.logger.error(f"头像保存失败: {str(e)}")
+                avatar_path = None
+        
         # AI内容处理
         try:
             # 初始化AI处理器
@@ -141,7 +218,11 @@ def generate():
             if banner_filename:
                 banner_path = str(app.config['UPLOAD_FOLDER'] / banner_filename)
             
-            generated_images = image_generator.generate_images(content_result, banner_path)
+            avatar_file_path = None
+            if avatar_path:
+                avatar_file_path = str(avatar_path)
+            
+            generated_images = image_generator.generate_images(content_result, banner_path, avatar_path=avatar_file_path)
             
             app.logger.info(f"图片生成完成，共生成{len(generated_images)}张图片")
             

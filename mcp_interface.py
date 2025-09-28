@@ -3,10 +3,10 @@ MCP接口模块
 提供与Playwright MCP交互的功能
 """
 
-import asyncio
+import os
+import subprocess
 from pathlib import Path
 from typing import Optional
-
 
 class MCPPlaywrightInterface:
     """MCP Playwright接口"""
@@ -30,6 +30,7 @@ class MCPPlaywrightInterface:
             output_file.parent.mkdir(parents=True, exist_ok=True)
             
             # 模拟截图过程
+            import asyncio
             await asyncio.sleep(1)  # 模拟加载时间
             
             # 创建占位图片文件
@@ -58,6 +59,7 @@ Screenshot Information:
         """同步截图接口"""
         try:
             # 运行异步函数
+            import asyncio
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
             result = loop.run_until_complete(
@@ -75,8 +77,50 @@ mcp_playwright = MCPPlaywrightInterface()
 
 
 def capture_screenshot(url: str, output_path: str, width: int, height: int, full_page: bool = True) -> bool:
-    """简化的截图接口"""
-    return mcp_playwright.screenshot_sync(url, output_path, width, height, full_page)
+    """使用真正的浏览器截图"""
+    try:
+        # 确保输出目录存在
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        
+        # 使用Playwright CLI进行截图，使用完整路径
+        cmd = [
+            r"C:\Users\Administrator\AppData\Roaming\npm\npx.cmd", 
+            "playwright", "screenshot",
+            url,
+            output_path,
+            "--viewport-size", f"{width},{height}"
+        ]
+        
+        if full_page:
+            cmd.append("--full-page")
+        # 对于非full-page模式，我们只设置视口大小，不添加clip参数
+        
+        print(f"执行截图命令: {' '.join(cmd)}")
+        
+        # 执行截图命令
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60, cwd=os.getcwd())
+        
+        print(f"返回码: {result.returncode}")
+        print(f"标准输出: {result.stdout}")
+        if result.stderr:
+            print(f"错误输出: {result.stderr}")
+        
+        if result.returncode == 0:
+            # 检查文件是否真的生成了
+            if os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
+                print(f"截图成功保存到: {output_path}")
+                return True
+            else:
+                print(f"截图文件生成失败或文件过小: {output_path}")
+                return False
+        else:
+            print(f"截图失败")
+            return False
+            
+    except Exception as e:
+        print(f"截图异常: {str(e)}")
+        # 如果Playwright CLI不可用，使用占位实现
+        return mcp_playwright.screenshot_sync(url, output_path, width, height, full_page)
 
 
 # 为了与实际的MCP集成，这里提供了真正的MCP调用示例
@@ -122,10 +166,10 @@ def real_mcp_screenshot(url: str, output_path: str, width: int, height: int, ful
 
 if __name__ == "__main__":
     # 测试MCP接口
-    test_url = "file:///D:/test.html"
+    test_url = "file:///D:/cursor1/xhstp/templates/template_cover.html"
     test_output = "./test_screenshot.png"
     
-    result = capture_screenshot(test_url, test_output, 1080, 1440, True)
+    result = capture_screenshot(test_url, test_output, 540, 720, False)
     print(f"测试结果: {result}")
     
     if result:

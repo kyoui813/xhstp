@@ -16,6 +16,12 @@ body {
     padding: 0;
 }
 
+/* 首页专用body样式 - 适配540x720px视口 */
+body.cover-page {
+    width: 540px;
+    height: 720px;
+}
+
 /* 内容卡片 - 首页版本 */
 #content-card.cover-page {
     width: 100%; /* 适应视口宽度 */
@@ -83,6 +89,12 @@ strong.title {
     margin-bottom: -200px; /* 让头像重叠到banner上 */
 }
 
+/* 首页专用banner样式 - 适配540x720px视口 */
+body.cover-page .cover-banner {
+    height: 240px;
+    margin-bottom: -100px;
+}
+
 .cover-avatar {
     width: 400px;
     height: 400px;
@@ -93,6 +105,14 @@ strong.title {
     margin-bottom: 80px;
 }
 
+/* 首页专用头像样式 - 适配540x720px视口 */
+body.cover-page .cover-avatar {
+    width: 200px;
+    height: 200px;
+    margin-left: 25px;
+    margin-bottom: 40px;
+}
+
 .cover-title {
     font-size: 80px;
     font-weight: 900;
@@ -101,10 +121,22 @@ strong.title {
     line-height: 1.2;
 }
 
+/* 首页专用标题样式 - 适配540x720px视口 */
+body.cover-page .cover-title {
+    font-size: 60px;
+    margin: 0 25px 15px 25px;
+}
+
 .cover-subtitle {
     font-size: 36px;
     color: #B2B2B2;
     margin: 0 50px 40px 50px; /* 调整为原来容器内边距的值 */
+}
+
+/* 首页专用副标题样式 - 适配540x720px视口 */
+body.cover-page .cover-subtitle {
+    font-size: 28px;
+    margin: 0 25px 30px 25px;
 }
 
 .cover-content {
@@ -116,5 +148,12 @@ strong.title {
     letter-spacing: 1px;
     text-align: left;
     margin: 0 50px 60px 50px; /* 调整为原来容器内边距的值 */
+}
+
+/* 首页专用内容样式 - 适配540x720px视口 */
+body.cover-page .cover-content {
+    font-size: 24px;
+    margin: 0 25px 40px 25px;
+    line-height: 1.3;
 }
 

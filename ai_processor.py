@@ -36,7 +36,7 @@ class AIContentProcessor:
                 f"{self.api_base}/chat/completions",
                 headers=headers,
                 json=data,
-                timeout=30
+                timeout=120  # 增加到120秒超时
             )
             
             if response.status_code == 200:
@@ -45,6 +45,10 @@ class AIContentProcessor:
             else:
                 raise Exception(f"API调用失败: {response.status_code}")
                 
+        except requests.exceptions.Timeout:
+            raise Exception("DeepSeek API调用超时，请检查网络连接或稍后重试")
+        except requests.exceptions.ConnectionError:
+            raise Exception("无法连接到DeepSeek API，请检查网络连接")
         except Exception as e:
             raise Exception(f"DeepSeek API调用错误: {str(e)}")
     
@@ -194,6 +198,137 @@ class AIContentProcessor:
                 'pages': pages,
                 'total_pages': len(pages)
             }
+            
+        except Exception as e:
+            return {
+                'success': False,
+                'error': str(e)
+            }
+
+    def generate_inspiration(self, inspiration_type: str) -> Dict:
+        """生成创作灵感内容"""
+        try:
+            # 根据类型生成不同的提示词
+            prompt_templates = {
+                '美妆心得': {
+                    'main_prompt': '请生成一篇小红书风格的美妆心得内容，要求：',
+                    'requirements': '''
+1. 主标题：简洁有力，10-20字，突出美妆技巧或心得
+2. 副标题：补充说明，增加吸引力，可选
+3. 正文：500-800字，包含具体的美妆技巧、产品推荐、使用心得
+4. 语言风格：亲切自然，像在和朋友分享，多用感叹号、emoji
+5. 内容结构：开头吸引注意，中间分享干货，结尾总结升华
+6. 小红书特色：真实体验、实用技巧、情感共鸣
+                    '''
+                },
+                '情感智慧': {
+                    'main_prompt': '请生成一篇小红书风格的情感智慧分享内容，要求：',
+                    'requirements': '''
+1. 主标题：引人深思，10-20字，触动情感共鸣
+2. 副标题：补充说明，增加吸引力，可选
+3. 正文：500-800字，分享情感智慧、人生感悟、关系处理经验
+4. 语言风格：温暖治愈，有哲理但不说教，多用比喻和故事
+5. 内容结构：从具体经历出发，总结人生道理，给予温暖建议
+6. 小红书特色：真实感悟、情感共鸣、治愈系内容
+                    '''
+                },
+                '养生之道': {
+                    'main_prompt': '请生成一篇小红书风格的养生之道分享内容，要求：',
+                    'requirements': '''
+1. 主标题：健康实用，10-20字，突出养生方法或健康理念
+2. 副标题：补充说明，增加吸引力，可选
+3. 正文：500-800字，分享具体的养生方法、健康习惯、食疗建议
+4. 语言风格：专业但易懂，温和亲切，强调实用性和可操作性
+5. 内容结构：问题引入，方法分享，效果说明，注意事项
+6. 小红书特色：实用养生、健康生活、科学方法
+                    '''
+                },
+                '商业洞察': {
+                    'main_prompt': '请生成一篇小红书风格的商业洞察分享内容，要求：',
+                    'requirements': '''
+1. 主标题：职场智慧，10-20字，突出商业思维或职场经验
+2. 副标题：补充说明，增加吸引力，可选
+3. 正文：500-800字，分享商业思维、职场经验、创业心得、理财观念
+4. 语言风格：专业但接地气，有干货有故事，实用性强
+5. 内容结构：案例引入，思维分析，方法论总结，行动建议
+6. 小红书特色：职场干货、商业思维、成长经验
+                    '''
+                }
+            }
+            
+            if inspiration_type not in prompt_templates:
+                return {
+                    'success': False,
+                    'error': f'不支持的类型: {inspiration_type}'
+                }
+            
+            template = prompt_templates[inspiration_type]
+            
+            # 构建完整的提示词
+            full_prompt = f"""
+{template['main_prompt']}
+{template['requirements']}
+
+请严格按照以下JSON格式返回结果：
+{{
+    "main_title": "主标题内容",
+    "subtitle": "副标题内容（可选）",
+    "body_text": "正文内容，保持段落结构，使用换行符分隔段落"
+}}
+
+注意：
+- 正文内容要有小红书风格，语言亲切自然
+- 包含具体的方法、技巧或经验分享
+- 适当使用emoji和感叹号
+- 内容要有实用性和可读性
+- 确保JSON格式正确，不要包含其他文字
+            """
+            
+            messages = [
+                {
+                    "role": "user",
+                    "content": full_prompt
+                }
+            ]
+            
+            response = self._call_deepseek_api(messages, max_tokens=1500)
+            
+            if not response:
+                return {
+                    'success': False,
+                    'error': 'API调用失败'
+                }
+            
+            # 解析JSON响应
+            try:
+                # 清理响应内容，提取JSON部分
+                response = response.strip()
+                if response.startswith('```json'):
+                    response = response[7:]
+                if response.endswith('```'):
+                    response = response[:-3]
+                
+                result = json.loads(response)
+                
+                # 验证必要字段
+                if 'main_title' not in result or 'body_text' not in result:
+                    return {
+                        'success': False,
+                        'error': '返回内容格式不正确'
+                    }
+                
+                return {
+                    'success': True,
+                    'main_title': result.get('main_title', ''),
+                    'subtitle': result.get('subtitle', ''),
+                    'body_text': result.get('body_text', '')
+                }
+                
+            except json.JSONDecodeError as e:
+                return {
+                    'success': False,
+                    'error': f'JSON解析失败: {str(e)}'
+                }
             
         except Exception as e:
             return {
