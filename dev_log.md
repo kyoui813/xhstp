@@ -266,10 +266,22 @@
 - 真实MCP调用示例
 - 占位实现用于测试
 
+### CSS样式分离优化 ✅
+- 解决前端页面和H5模板样式冲突问题
+- 创建独立的CSS文件：
+  - `static/web-style.css` - 前端Web界面样式（蓝色科技风格）
+  - `static/template-style.css` - H5模板专用样式
+- 更新HTML文件引用：
+  - `templates/index.html` → `web-style.css`
+  - `templates/template_cover.html` → `template-style.css`
+  - `templates/template_content.html` → `template-style.css`
+- 状态：已完成，样式分离成功
+
 ### 当前状态
 - 核心AI处理逻辑已实现
 - 图片生成流程已完成
 - MCP接口已准备就绪
+- CSS样式分离优化完成
 - 准备进行功能测试
 
 ---

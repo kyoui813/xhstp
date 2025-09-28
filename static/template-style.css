@@ -1,0 +1,120 @@
+/* 小红书风格图文生成器 - 样式表 */
+
+/* 全局样式 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    width: 1080px;
+    height: 1440px;
+    background: #FFFFFF; /* 纯白色背景 */
+    font-family: 'Source Han Sans SC', sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+/* 内容卡片 - 首页版本 */
+#content-card.cover-page {
+    width: 100%; /* 适应视口宽度 */
+    height: 100%; /* 适应视口高度 */
+    background: #FFFFFF;
+    border-radius: 0; /* 去掉圆角，让容器完全贴合页面 */
+    padding: 0; /* 去掉内边距，让容器和页面一样大 */
+    box-shadow: none; /* 去掉阴影 */
+    position: relative;
+    overflow: hidden;
+}
+
+/* 内容卡片 - 内容页版本 */
+#content-card:not(.cover-page) {
+    width: 100%; /* 适应视口宽度 */
+    min-height: 100%; /* 改为最小高度，允许内容超出 */
+    background: #FFFFFF;
+    border-radius: 30px;
+    padding: 40px 50px 80px 50px; /* 增加下边距为80px */
+    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.08);
+    position: relative;
+    overflow: visible; /* 改为可见，显示下边距 */
+}
+
+/* 正文样式 */
+#body-text {
+    font-family: 'Source Han Sans SC', 'Microsoft YaHei', sans-serif;
+    font-weight: 400;
+    font-size: 42px;
+    color: #333333;
+    line-height: 1.6;
+    text-align: left;
+    margin: 0;
+    padding-top: 0;
+    word-wrap: break-word;
+    white-space: pre-line;
+    width: 100%;
+    height: auto;
+    letter-spacing: 1px;
+}
+
+/* 重点文字高亮 */
+strong.highlight {
+    color: #BE7078;
+    font-weight: 700;
+}
+
+/* 黑色粗体标题 */
+strong.title {
+    color: #333333;
+    font-weight: 700;
+}
+
+/* 首页特有样式 */
+
+/* 首页专用布局 */
+.cover-page {
+    position: relative;
+}
+
+.cover-banner {
+    width: 100%;
+    height: 480px;
+    background: linear-gradient(135deg, #74b9ff, #fd79a8);
+    margin-bottom: -200px; /* 让头像重叠到banner上 */
+}
+
+.cover-avatar {
+    width: 400px;
+    height: 400px;
+    background: #f0f0f0;
+    border: 3px solid #ddd;
+    border-radius: 8px;
+    margin-left: 50px; /* 调整为原来容器内边距的值 */
+    margin-bottom: 80px;
+}
+
+.cover-title {
+    font-size: 80px;
+    font-weight: 900;
+    color: #000;
+    margin: 0 50px 20px 50px; /* 调整为原来容器内边距的值 */
+    line-height: 1.2;
+}
+
+.cover-subtitle {
+    font-size: 36px;
+    color: #B2B2B2;
+    margin: 0 50px 40px 50px; /* 调整为原来容器内边距的值 */
+}
+
+.cover-content {
+    font-family: 'Source Han Sans SC', 'Microsoft YaHei', sans-serif;
+    font-weight: 400;
+    font-size: 42px;
+    color: #333333;
+    line-height: 1.6;
+    letter-spacing: 1px;
+    text-align: left;
+    margin: 0 50px 60px 50px; /* 调整为原来容器内边距的值 */
+}
+
