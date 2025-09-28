@@ -90,6 +90,7 @@ def generate():
         
         # 获取表单数据
         main_title = request.form.get('main_title').strip()
+        subtitle = request.form.get('subtitle', '').strip()
         body_text = request.form.get('body_text').strip()
         api_key = request.form.get('api_key').strip()
         

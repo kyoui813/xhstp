@@ -355,6 +355,35 @@ function downloadImage(url, filename) {
 }
 
 /**
+ * 填充灵感模板
+ */
+function fillInspirationTemplate(title, content) {
+    const mainTitleInput = document.getElementById('main_title');
+    const bodyTextInput = document.getElementById('body_text');
+    
+    // 填充标题和内容
+    mainTitleInput.value = title;
+    bodyTextInput.value = content;
+    
+    // 添加填充动画效果
+    mainTitleInput.style.background = 'rgba(102, 126, 234, 0.1)';
+    bodyTextInput.style.background = 'rgba(102, 126, 234, 0.1)';
+    
+    setTimeout(() => {
+        mainTitleInput.style.background = 'white';
+        bodyTextInput.style.background = 'white';
+    }, 1000);
+    
+    // 滚动到表单区域
+    document.getElementById('main_title').scrollIntoView({ 
+        behavior: 'smooth', 
+        block: 'center' 
+    });
+    
+    showNotification(`已填充"${title}"模板内容！`, 'success');
+}
+
+/**
  * 开始新的生成任务
  */
 function startNewGeneration() {
@@ -366,6 +395,7 @@ function startNewGeneration() {
     
     // 清空表单（保留API密钥）
     document.getElementById('main_title').value = '';
+    document.getElementById('subtitle').value = '';
     document.getElementById('body_text').value = '';
     document.getElementById('banner_image').value = '';
     document.getElementById('filePreview').innerHTML = '';

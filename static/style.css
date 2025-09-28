@@ -273,27 +273,55 @@ body {
     font-weight: 600;
 }
 
-.stats-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
+.inspiration-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
 }
 
-.stat-item {
-    text-align: center;
+.inspiration-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px;
+    background: rgba(102, 126, 234, 0.05);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    cursor: pointer;
 }
 
-.stat-number {
-    display: block;
+.inspiration-item:hover {
+    background: rgba(102, 126, 234, 0.1);
+    transform: translateX(5px);
+}
+
+.inspiration-icon {
     font-size: 24px;
-    font-weight: 700;
-    color: #667eea;
-    margin-bottom: 5px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.stat-label {
+.inspiration-text {
+    flex: 1;
+}
+
+.inspiration-title {
+    font-weight: 600;
+    color: #333;
     font-size: 14px;
+    margin-bottom: 2px;
+}
+
+.inspiration-desc {
+    font-size: 12px;
     color: #666;
+    line-height: 1.4;
 }
 
 /* ===== 右侧表单区域 ===== */

@@ -65,15 +65,35 @@
                     </div>
 
                     <div class="stats-card">
-                        <h3>使用统计</h3>
-                        <div class="stats-grid">
-                            <div class="stat-item">
-                                <span class="stat-number">1000+</span>
-                                <span class="stat-label">生成图片</span>
+                        <h3>创作灵感 ✨</h3>
+                        <div class="inspiration-list">
+                            <div class="inspiration-item" onclick="fillInspirationTemplate('美妆心得', '分享今天的妆容教程，从底妆到眼妆，手把手教你打造完美妆容！')">
+                                <div class="inspiration-icon">🎨</div>
+                                <div class="inspiration-text">
+                                    <div class="inspiration-title">美妆心得</div>
+                                    <div class="inspiration-desc">分享你的化妆技巧</div>
+                                </div>
                             </div>
-                            <div class="stat-item">
-                                <span class="stat-number">95%</span>
-                                <span class="stat-label">满意度</span>
+                            <div class="inspiration-item" onclick="fillInspirationTemplate('美食探店', '今天发现了一家超棒的餐厅！从环境到味道都让人印象深刻，强烈推荐给大家～')">
+                                <div class="inspiration-icon">🍽️</div>
+                                <div class="inspiration-text">
+                                    <div class="inspiration-title">美食探店</div>
+                                    <div class="inspiration-desc">记录美食发现之旅</div>
+                                </div>
+                            </div>
+                            <div class="inspiration-item" onclick="fillInspirationTemplate('旅行攻略', '这次旅行真的太棒了！为大家整理了详细的攻略，包括路线规划、住宿推荐和必去景点。')">
+                                <div class="inspiration-icon">✈️</div>
+                                <div class="inspiration-text">
+                                    <div class="inspiration-title">旅行攻略</div>
+                                    <div class="inspiration-desc">分享旅途中的美好</div>
+                                </div>
+                            </div>
+                            <div class="inspiration-item" onclick="fillInspirationTemplate('学习笔记', '最近学习了很多新知识，整理成笔记分享给大家，希望对同样在学习路上的你有帮助！')">
+                                <div class="inspiration-icon">📚</div>
+                                <div class="inspiration-text">
+                                    <div class="inspiration-title">学习笔记</div>
+                                    <div class="inspiration-desc">知识分享与总结</div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -123,6 +143,12 @@
                                 <label for="main_title">主标题</label>
                                 <input type="text" id="main_title" name="main_title" placeholder="请输入吸引人的主标题" maxlength="50">
                                 <small class="form-hint">建议10-20字，简洁有力</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="subtitle">副标题（可选）</label>
+                                <input type="text" id="subtitle" name="subtitle" placeholder="添加补充说明或引人注目的副标题" maxlength="30">
+                                <small class="form-hint">用于补充主标题，增加吸引力</small>
                             </div>
 
                             <div class="form-group">
