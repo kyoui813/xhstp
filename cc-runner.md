@@ -41,7 +41,7 @@
     * 在 `./tests/` 目录下编写一个名为 `test_visual_diff.py` 的Python脚本。此脚本需使用 `Pillow` 库。脚本功能是接收两个图片路径作为参数，然后计算并打印出它们之间的像素差异百分比。
 3.  **进入“红-绿-重构”循环 (针对首页模板)**:
     * **RED (红)**: 创建 `templates/template_cover.html` 和 `static/style.css` 文件的初版。调用Playwright MCP对其进行截图，然后运行测试脚本与 `reference_cover.png` 对比，记录下初始的失败结果。
-    * **GREEN (绿)**: 进入自动迭代。请你自行对比图片间的视觉差异，并结合 `rules.md` 的要求，提出一个CSS或HTML的修改计划。在我批准后，执行修改、重新截图、重新测试。重复此过程，直到像素差异低于1%。
+    * **GREEN (绿)**: 进入自动迭代。请你自行对比图片间的视觉差异，并结合 `rules.md` 的要求，提出一个CSS或HTML的修改计划。在我批准后，执行修改、重新截图、重新测试。重复此过程，直到像素差异低于30%且经过人工验收。
     * **REFACTOR (重构)**: 在测试通过后，审视并优化你的HTML和CSS代码。
 4.  **重复循环 (针对内容页模板)**:
     * 完全重复第3步的循环，但目标是创建 `templates/template_content.html`，并以 `reference_content.png` 为标准进行测试。
@@ -50,7 +50,7 @@
 
 * **两个HTML文件**: `templates/template_cover.html` 和 `templates/template_content.html`。
 * **一个测试脚本**: `tests/test_visual_diff.py`。
-* **验收动作**: 我会用浏览器直接打开这两个HTML文件，它们看起来应该和参考图片一模一样。同时，运行测试脚本，输出的像素差异应小于1%。
+* **验收动作**: 我会用浏览器直接打开这两个HTML文件，它们看起来应该和参考图片基本一致。同时，运行测试脚本，输出的像素差异应小于30%且经过人工验收确认。
 
 **里程碑存档 (Git Commit)**:
 

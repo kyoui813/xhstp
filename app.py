@@ -1,0 +1,160 @@
+"""
+小红书风格图文批量生成器 - Flask Web应用
+产品级别的现代化Web应用，支持AI智能内容处理和图片生成
+"""
+
+import os
+import json
+import uuid
+import requests
+from pathlib import Path
+from datetime import datetime
+from werkzeug.utils import secure_filename
+from flask import Flask, render_template, request, jsonify, send_from_directory, flash, redirect, url_for
+
+from config import Config
+
+app = Flask(__name__)
+Config.init_app(app)
+
+def allowed_file(filename):
+    """检查文件扩展名是否允许"""
+    return '.' in filename and \
+           filename.rsplit('.', 1)[1].lower() in app.config['ALLOWED_EXTENSIONS']
+
+def validate_deepseek_api_key(api_key):
+    """验证DeepSeek API密钥"""
+    try:
+        headers = {
+            'Authorization': f'Bearer {api_key}',
+            'Content-Type': 'application/json'
+        }
+        
+        # 尝试调用模型列表API进行验证
+        response = requests.get(
+            f"{app.config['DEEPSEEK_API_BASE']}/models",
+            headers=headers,
+            timeout=10
+        )
+        
+        return response.status_code == 200
+    except Exception as e:
+        app.logger.error(f"API密钥验证失败: {str(e)}")
+        return False
+
+@app.route('/')
+def index():
+    """首页路由 - 显示表单界面"""
+    return render_template('index.html')
+
+@app.route('/validate_key', methods=['POST'])
+def validate_key():
+    """API密钥验证路由"""
+    try:
+        data = request.get_json()
+        api_key = data.get('api_key', '').strip()
+        
+        if not api_key:
+            return jsonify({
+                'success': False,
+                'message': '请输入API密钥'
+            })
+        
+        # 验证密钥
+        is_valid = validate_deepseek_api_key(api_key)
+        
+        return jsonify({
+            'success': is_valid,
+            'message': 'API密钥验证成功！' if is_valid else 'API密钥验证失败，请检查密钥是否正确'
+        })
+        
+    except Exception as e:
+        app.logger.error(f"密钥验证过程出错: {str(e)}")
+        return jsonify({
+            'success': False,
+            'message': '验证过程出现错误，请稍后重试'
+        }), 500
+
+@app.route('/generate', methods=['POST'])
+def generate():
+    """图片生成路由"""
+    try:
+        # 验证必填字段
+        required_fields = ['main_title', 'body_text', 'api_key']
+        for field in required_fields:
+            if not request.form.get(field, '').strip():
+                return jsonify({
+                    'success': False,
+                    'message': f'请填写{field}'
+                })
+        
+        # 获取表单数据
+        main_title = request.form.get('main_title').strip()
+        body_text = request.form.get('body_text').strip()
+        api_key = request.form.get('api_key').strip()
+        
+        # 处理上传的banner图片
+        banner_file = request.files.get('banner_image')
+        banner_filename = None
+        
+        if banner_file and banner_file.filename != '':
+            if allowed_file(banner_file.filename):
+                # 生成安全的文件名
+                filename = secure_filename(banner_file.filename)
+                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                banner_filename = f"banner_{timestamp}_{filename}"
+                banner_path = app.config['UPLOAD_FOLDER'] / banner_filename
+                banner_file.save(banner_path)
+            else:
+                return jsonify({
+                    'success': False,
+                    'message': '不支持的图片格式，请上传PNG、JPG、JPEG、GIF或WebP格式的图片'
+                })
+        
+        # TODO: 这里将在里程碑三中实现AI内容处理和图片生成逻辑
+        # 当前返回成功响应，用于界面测试
+        
+        return jsonify({
+            'success': True,
+            'message': '图片生成成功！',
+            'images': [],  # 将在里程碑三中返回实际生成的图片URL
+            'title': main_title
+        })
+        
+    except Exception as e:
+        app.logger.error(f"图片生成过程出错: {str(e)}")
+        return jsonify({
+            'success': False,
+            'message': '生成过程出现错误，请稍后重试'
+        }), 500
+
+@app.route('/output/<filename>')
+def output_file(filename):
+    """输出文件访问路由"""
+    return send_from_directory(app.config['OUTPUT_FOLDER'], filename)
+
+@app.errorhandler(413)
+def too_large(e):
+    """文件过大错误处理"""
+    return jsonify({
+        'success': False,
+        'message': '上传文件过大，请选择小于16MB的图片'
+    }), 413
+
+@app.errorhandler(404)
+def not_found(e):
+    """404错误处理"""
+    return render_template('404.html'), 404
+
+@app.errorhandler(500)
+def internal_error(e):
+    """500错误处理"""
+    app.logger.error(f"内部服务器错误: {str(e)}")
+    return jsonify({
+        'success': False,
+        'message': '服务器内部错误，请稍后重试'
+    }), 500
+
+if __name__ == '__main__':
+    # 开发环境配置
+    app.run(debug=True, host='127.0.0.1', port=5000)
