@@ -13,6 +13,8 @@ from werkzeug.utils import secure_filename
 from flask import Flask, render_template, request, jsonify, send_from_directory, flash, redirect, url_for
 
 from config import Config
+from ai_processor import AIContentProcessor
+from image_generator import ImageGenerator
 
 app = Flask(__name__)
 Config.init_app(app)
@@ -112,15 +114,52 @@ def generate():
                     'message': '不支持的图片格式，请上传PNG、JPG、JPEG、GIF或WebP格式的图片'
                 })
         
-        # TODO: 这里将在里程碑三中实现AI内容处理和图片生成逻辑
-        # 当前返回成功响应，用于界面测试
-        
-        return jsonify({
-            'success': True,
-            'message': '图片生成成功！',
-            'images': [],  # 将在里程碑三中返回实际生成的图片URL
-            'title': main_title
-        })
+        # AI内容处理
+        try:
+            # 初始化AI处理器
+            ai_processor = AIContentProcessor(api_key)
+            
+            # 处理内容
+            app.logger.info(f"开始AI内容处理: {main_title}")
+            content_result = ai_processor.process_content(main_title, subtitle, body_text)
+            
+            if not content_result['success']:
+                return jsonify({
+                    'success': False,
+                    'message': f'AI内容处理失败: {content_result["error"]}'
+                })
+            
+            # 图片生成
+            app.logger.info(f"开始生成图片，共{content_result['total_pages']}页")
+            image_generator = ImageGenerator(
+                str(app.config['OUTPUT_FOLDER']),
+                str(app.config['TEMPLATES_FOLDER'])
+            )
+            
+            # 生成图片
+            banner_path = None
+            if banner_filename:
+                banner_path = str(app.config['UPLOAD_FOLDER'] / banner_filename)
+            
+            generated_images = image_generator.generate_images(content_result, banner_path)
+            
+            app.logger.info(f"图片生成完成，共生成{len(generated_images)}张图片")
+            
+            return jsonify({
+                'success': True,
+                'message': f'图片生成成功！共生成{len(generated_images)}张图片',
+                'images': generated_images,
+                'title': main_title,
+                'total_pages': content_result['total_pages'],
+                'summary': content_result['summary']
+            })
+            
+        except Exception as ai_error:
+            app.logger.error(f"AI处理或图片生成失败: {str(ai_error)}")
+            return jsonify({
+                'success': False,
+                'message': f'处理过程出现错误: {str(ai_error)}'
+            }), 500
         
     except Exception as e:
         app.logger.error(f"图片生成过程出错: {str(e)}")
