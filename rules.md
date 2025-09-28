@@ -58,16 +58,40 @@
 * **正文 (`#body-text`)**:
     * 字体: 'Source Han Sans SC', sans-serif。
     * 字重: `Regular` (400)。
-    * 字号: `34px`。
+    * 字号: `42px`。
     * 颜色: `#333333`。
-    * 行高: `1.9`。
+    * 行高: `1.6`。
+    * 字间距: `1px`。
     * 对齐: 左对齐。
+    * 外边距: `0`。
+    * 上内边距: `0`。
+    * 换行处理: `white-space: pre-line`。
 * **重点文字高亮 (`<strong class="highlight">`)**: 
     * 颜色: `#BE7078`。
     * 字重: `Bold` (700)。
 * **标题文字加粗 (`<strong class="title">`)**: 
     * 颜色: `#333333`。
     * 字重: `Bold` (700)。
+
+## 内容页与首页内容部分样式统一规范
+
+**重要**: 以下正文样式规范同时适用于：
+- 内容页 (`templates/template_content.html`) 中的 `#body-text` 元素
+- 首页 (`templates/template_cover.html`) 中的 `#body-text` 元素
+
+* **统一样式规范**:
+    * 字体: 'Source Han Sans SC', sans-serif
+    * 字重: Regular (400)
+    * 字号: 42px
+    * 颜色: #333333
+    * 行高: 1.6
+    * 字间距: 1px
+    * 对齐: 左对齐
+    * 外边距: 0
+    * 上内边距: 0
+    * 换行处理: white-space: pre-line
+    * 红色高亮: #BE7078色号，Bold (700)
+    * 黑色加粗: #333333色号，Bold (700)
 
 ## AI模型集成规范
 
