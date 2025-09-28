@@ -1,0 +1,61 @@
+/* 小红书风格图文生成器 - 样式表 */
+
+/* 全局样式 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    width: 1080px;
+    height: 1440px;
+    background: #FFFFFF; /* 纯白色背景 */
+    font-family: 'Source Han Sans SC', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+}
+
+/* 内容卡片 */
+#content-card {
+    width: 1080px; /* 与画布同宽 */
+    height: 1440px; /* 与画布同高 */
+    background: #FFFFFF;
+    border-radius: 30px;
+    padding: 40px 100px; /* 增加上下内边距，让余白更均匀 */
+    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.08);
+    position: relative;
+    overflow: hidden;
+}
+
+/* 正文样式 */
+#body-text {
+    font-family: 'Source Han Sans SC', 'Microsoft YaHei', sans-serif;
+    font-weight: 400;
+    font-size: 42px; /* 增大字号 */
+    color: #333333;
+    line-height: 1.6; /* 增加行间距 */
+    text-align: left;
+    margin: 0; /* 移除所有外边距，让卡片内边距控制余白 */
+    padding-top: 0; /* 移除默认的上内边距 */
+    word-wrap: break-word;
+    white-space: pre-line;
+    width: 100%;
+    height: auto;
+    letter-spacing: 1px; /* 增加字间距 */
+}
+
+/* 重点文字高亮 */
+strong.highlight {
+    color: #BE7078;
+    font-weight: 700;
+}
+
+/* 黑色粗体标题 */
+strong.title {
+    color: #333333;
+    font-weight: 700;
+}
