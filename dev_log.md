@@ -503,3 +503,22 @@
 - Playwright CLI 子进程 GBK 解码异常日志为读取编码问题，返回码为 0 不影响截图，已忽略
 - 首页与内容页 CSS 微调以适配当前密度，避免文字溢出视口外
 
+
+### 交付文档与部署
+- 新增 Dockerfile 基于 python:3.8-slim，安装中文字体与 Playwright 浏览器核心，使用 gunicorn 启动 8000 端口。
+- 完成里程碑四文档：README 补全索引与运行前提，manual 增补页面逐块指南、数据存储与排版逻辑、全流程示意图与字段规则表，deployment 编写 CentOS 7.9 的 Docker 部署步骤，experience 扩写为口语化长文。
+
+### MCP 截图链路落地 A 方案
+- 在 Docker 镜像中安装 nodejs 与 npm，并全局安装 playwright@1.45.0，支持 npx playwright screenshot。
+- 更新 mcp_interface.py：
+  - Windows 使用原 npx.cmd 路径。
+  - Linux/macOS 使用 npx 自动解析，容器内可直接截图生成真实 PNG。
+
+### 手册与 README 对齐
+- manual.md 明确 头像与 API Key 以浏览器存储为主，后端不落库，仅当次调用；头像以 uid.png 存于 uploads/avatars，uid 源自 Cookie。
+- 详细说明自动分段、段落要求、自动换行、按行数分页、高亮与加粗、封面摘要约 120 字。
+- README 增加 环境变量示例、路径与挂载、数据安全、快速演示、FAQ 入口、版本与兼容、贡献说明。
+
+### 风险与后续
+- 依赖版本建议收紧：Jinja2==3.1.4、MarkupSafe==2.1.5，降低潜在不兼容风险。
+- 若需进一步减小镜像体积，可改为 B 方案 使用 Python Playwright API，当前按考试要求保留 MCP CLI 路线。

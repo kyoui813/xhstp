@@ -1,172 +1,85 @@
-# 小红书风格图文生成器
+# 小红书风格图文批量生成器
 
-一个基于AI的小红书风格图文内容自动生成工具，支持智能分段、样式排版和批量图片生成。
+一个基于 Flask 的 Web 应用 将长文转为小红书风格多图内容 封面与内容页严格 3:4 比例 使用 DeepSeek 完成摘要 分段 样式与分页 使用 Playwright 截图生成 PNG
 
-## 🌟 项目特色
+## 功能亮点
+- 智能摘要与样式处理 强化主副标题与重点高亮
+- 智能分页 按行数估算 保持段落完整 支持 LINES_PER_PAGE 与 CHARS_PER_LINE 环境变量覆盖
+- 固定视口截图 首页 540×720 内容页 1080×1440 fullPage false
+- 多页生成 支持 Banner 与头像上传 未上传自动使用默认头像
+- 现代化 UI 蓝色科技风 配套进度面板 支持实时进度与取消
 
-- **🎨 现代化UI设计**：蓝色科技风格，融入可爱动画元素
-- **🤖 AI智能处理**：集成DeepSeek API，智能分段和内容优化
-- **📱 响应式布局**：完美支持桌面和移动设备
-- **✨ 产品级体验**：实时验证、拖拽上传、通知系统
+## 技术栈
+- 后端 Flask 2.0.x Jinja2 Requests
+- 前端 模板样式分离 web-style.css 与 template-style.css
+- 截图 Playwright MCP 或 Playwright CLI
+- AI DeepSeek API 参见 rules.md
 
-## 🚀 快速开始
-
-### 环境要求
-
-- Python 3.8+ 
-- pip 包管理器
-- 现代浏览器（Chrome、Firefox、Safari、Edge）
-
-### 1. 克隆项目
-
+## 本地快速开始
 ```bash
-git clone <your-repository-url>
-cd xhstp
-```
-
-### 2. 安装依赖
-
-```bash
-# 安装Python依赖包
 pip install -r requirements.txt
-```
-
-### 3. 启动项目
-
-```bash
-# 启动Flask开发服务器
 python app.py
+# 浏览器打开 http://127.0.0.1:5000
 ```
 
-项目启动后，你会看到类似以下输出：
-```
- * Serving Flask app 'app' (lazy loading)
- * Environment: production
- * Debug mode: on
- * Running on http://127.0.0.1:5000
-Press CTRL+C to quit
-```
-
-### 4. 访问应用
-
-在浏览器中打开：**http://127.0.0.1:5000**
-
-## 🔄 项目管理
-
-### 启动项目
+## 使用 Docker
+已提供 Dockerfile 基于 Python 3.8 并安装 Playwright 浏览器核心
 ```bash
-python app.py
+docker build -t xhs-generator .
+docker run --rm -p 8000:8000 -v %cd%/output:/app/output -v %cd%/uploads:/app/uploads xhs-generator
+# 打开 http://127.0.0.1:8000
 ```
 
-### 重启项目
-当你修改了代码文件时，Flask会自动检测变化并重启：
-- 代码修改会触发自动重启
-- 控制台会显示 "Detected change in..." 信息
+## 文档
+- rules.md 视觉与逻辑唯一规范
+- manual.md 本地运行配置与使用详解，包含
+  - 页面逐块操作指南：API 配置、头像上传、内容配置、创作灵感、进度面板、结果区
+  - 数据存储与轻量化：API Key 与头像主要保存在浏览器侧，后端不落库
+  - 文本处理与排版：自动分段、段落规范、自动换行、按行数分页、高亮与加粗、封面摘要约 120 字
+  - 全流程示意图与字段规则表：输入规则、长度建议与命名规范
+- deployment.md 在 CentOS 7.9 使用 Docker 部署
+- experience.md 项目经验总结
 
-如需手动重启：
-1. 在控制台按 `Ctrl+C` 停止服务器
-2. 重新运行 `python app.py`
+## 运行前提
+- Python 3.8 建议 3.8.x。Windows 可至微软应用商店或 Python 官网安装；macOS 建议使用 pyenv；Linux 使用系统包管理器或 pyenv。
+- 本地默认端口 5000；Docker 容器端口 8000，对外映射示例见上文。
 
-### 停止项目
-在控制台按 `Ctrl+C`
+## 环境变量
+- LINES_PER_PAGE 控制每页估算行数，默认 22。
+- CHARS_PER_LINE 控制每行估算字符数，默认 28。
 
-## 📁 项目结构
-
-```
-xhstp/
-├── app.py                 # Flask主应用
-├── config.py             # 配置文件
-├── requirements.txt      # Python依赖
-├── .gitignore           # Git忽略文件
-├── templates/           # HTML模板
-│   ├── index.html       # 主页面
-│   ├── template_cover.html    # 首页模板
-│   ├── template_content.html  # 内容页模板
-│   └── 404.html         # 404错误页
-├── static/              # 静态资源
-│   ├── style.css        # 样式文件
-│   └── script.js        # JavaScript文件
-├── uploads/             # 用户上传文件（忽略）
-├── output/              # 生成图片输出（忽略）
-└── tests/               # 测试文件
-    ├── test_visual_diff.py
-    └── reference/       # 参考图片
-```
-
-## 🎯 使用指南
-
-### 1. API密钥配置
-- 获取DeepSeek API密钥
-- 在界面中输入并验证密钥
-- 支持显示/隐藏密钥功能
-
-### 2. 创作内容
-- **主标题**：输入吸引人的标题（10-20字）
-- **副标题**：可选补充说明（最多30字）
-- **正文内容**：输入要生成的文本内容
-- **Banner图片**：可选上传背景图片
-
-### 3. 快速开始
-点击左侧"创作灵感"中的任意模板：
-- 🎨 美妆心得
-- 🍽️ 美食探店  
-- ✈️ 旅行攻略
-- 📚 学习笔记
-
-### 4. 生成图片
-填写完信息后点击"开始生成"，AI将：
-- 智能分析和分段文本
-- 自动添加重点标注
-- 生成多张小红书风格图片
-
-## 🛠️ 技术栈
-
-- **后端**：Flask 2.0.3
-- **前端**：HTML5 + CSS3 + JavaScript
-- **AI处理**：DeepSeek API
-- **图片处理**：Pillow
-- **样式框架**：自定义CSS3动画
-
-## ⚠️ 注意事项
-
-1. **开发环境**：当前为开发服务器，生产环境请使用gunicorn
-2. **文件上传**：支持PNG、JPG、JPEG、GIF、WebP格式，最大16MB
-3. **API密钥**：需要有效的DeepSeek API密钥才能使用AI功能
-4. **浏览器兼容性**：建议使用现代浏览器以获得最佳体验
-
-## 🐛 故障排除
-
-### 常见问题
-
-**Q: 无法安装依赖包？**
+可选 .env 示例
 ```bash
-# 尝试升级pip
-pip install --upgrade pip
-# 或使用国内镜像源
-pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple/
+LINES_PER_PAGE=22
+CHARS_PER_LINE=28
 ```
 
-**Q: Flask服务器无法启动？**
-- 检查Python版本是否为3.8+
-- 确保所有依赖包已正确安装
-- 检查5000端口是否被占用
+## 文件路径与挂载
+- uploads 用户上传目录，包含 avatars 子目录，头像以 uid.png 命名，uid 来源于浏览器 Cookie。
+- output 生成图片目录，文件命名为 主标题_时间戳_page_n.png，首页为 page_cover。
+- Docker 运行时建议挂载
+```bash
+-v %cd%/uploads:/app/uploads -v %cd%/output:/app/output
+```
 
-**Q: 页面样式显示异常？**
-- 清除浏览器缓存
-- 检查static文件夹中的CSS和JS文件是否存在
+## 数据安全与轻量化
+- 不使用数据库，尽量把状态留在浏览器侧。
+- API Key 与头像以浏览器存储为主；调用时按需随请求发送，后端不落库，仅当次使用。
 
-**Q: API密钥验证失败？**
-- 确认DeepSeek API密钥有效性
-- 检查网络连接
-- 确认API额度是否充足
+## 快速演示步骤
+1. 在页面填入 DeepSeek API Key，点击 验证。
+2. 选择头像图片或跳过使用默认头像。
+3. 填主标题与副标题，粘贴正文，或用创作灵感一键填充再微调。
+4. 点击 开始生成，等待进度完成，在结果区单张下载或全部下载。
 
-## 📞 技术支持
+## 常见问题与更多细节
+- 见 manual.md 的 FAQ、小节“页面结构与操作指引”“生成规则与版式要点”。
 
-如遇到问题，请检查：
-1. 控制台错误信息
-2. 浏览器开发者工具
-3. Flask调试输出日志
+## 版本与兼容
+- Flask 2.0.x，Jinja2，Requests。
+- Playwright CLI 与 Chromium 在 Docker 镜像中已安装；本地运行可选安装 Node 与 npx playwright。
+- 服务器限制参见 rules.md，推荐在 Docker 中运行以获得一致环境。
 
----
-
-🎉 享受创作小红书风格图文内容的乐趣吧！
+## 许可证与贡献
+- 许可证 可按实际需要添加 LICENSE 文件。
+- 欢迎提交 Issue 与 PR，建议遵循 Conventional Commits。

@@ -42,6 +42,7 @@
     * **编码**: **Gemini CLI** (通过指令由你生成代码)。
     * **AI模型**: **DeepSeek API** (具体API调用方式参考`rules.md`)。
 * **截图**: **Playwright MCP/CLI**（固定视口，首页 540×720，内容页 1080×1440，均 `fullPage: false`）。
+    * **实现提示**: 在 Docker 环境中通过 `npx playwright screenshot` 执行截图；Windows 使用 `npx.cmd`，Linux/macOS 使用 `npx`；镜像内预安装 node 与 playwright CLI。
     * **测试**: 用于像素对比的Python脚本和 **`pytest`** 单元测试。
 
 ## 服务器环境与技术栈限制

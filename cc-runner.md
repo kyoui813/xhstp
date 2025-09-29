@@ -115,9 +115,10 @@
 
 1.  **编写部署文件**:
     * **指令**: “Gemini，请为我们的Flask应用编写一个 `Dockerfile`。它应该基于 **Python 3.8** 的官方镜像，能安装Playwright的依赖和浏览器核心，复制我们的项目文件，安装`requirements.txt`中的依赖，并最终通过`gunicorn`或类似工具来启动Web服务。”
+    * **补充实现**: 镜像中需安装 `nodejs` 与 `npm` 并全局安装 `playwright@1.45.0`，以便在容器内使用 `npx playwright screenshot` 完成 MCP 截图。
 2.  **撰写交付文档**:
-    * **`README.md`**: 指令：“Gemini，请为项目撰写 `README.md`。内容需包含项目简介、技术栈和亮点，并引导用户查阅`manual.md`。”
-    * **`manual.md`**: 指令：“Gemini，请根据`requirements.txt`和`app.py`的代码，为本项目撰写一份详细的`manual.md`，说明如何在本地（非Docker）环境下配置和运行。”
+    * **`README.md`**: 指令：“Gemini，请为项目撰写 `README.md`。内容需包含项目简介、技术栈和亮点，并引导用户查阅`manual.md`。” 需要补充 运行前提、环境变量 LINES_PER_PAGE 与 CHARS_PER_LINE 的作用与示例、uploads/output 路径与 Docker 挂载、数据安全轻量化策略、快速演示步骤、FAQ 入口、版本兼容与许可证说明。
+    * **`manual.md`**: 指令：“Gemini，请根据`requirements.txt`和`app.py`的代码，为本项目撰写一份详细的`manual.md`，说明如何在本地（非Docker）环境下配置和运行。” 需要逐块覆盖页面元素与流程，并明确 浏览器存储策略(API Key 与头像)、排版与分页逻辑、封面摘要约120字、全流程示意图与字段规则表。
     * **`deployment.md`**: 指令：“Gemini，请撰写 `deployment.md`，详细说明如何使用`Dockerfile`在我的CentOS 7.9服务器上部署和运行这个应用。”
     * **`experience.md`**: 指令：“Gemini，请通读`dev_log.md`，为本项目撰写一份`experience.md`的初稿，总结流程、挑战和心得。”
 

@@ -82,9 +82,11 @@ def capture_screenshot(url: str, output_path: str, width: int, height: int, full
         # 确保输出目录存在
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         
-        # 使用Playwright CLI进行截图，使用完整路径
+        # 使用 Playwright CLI 进行截图，兼容 Windows 与 Linux/Mac
+        # Windows 使用 npx.cmd，其他平台使用 npx
+        npx_cmd = r"C:\Users\Administrator\AppData\Roaming\npm\npx.cmd" if os.name == 'nt' else "npx"
         cmd = [
-            r"C:\Users\Administrator\AppData\Roaming\npm\npx.cmd", 
+            npx_cmd,
             "playwright", "screenshot",
             url,
             output_path,
