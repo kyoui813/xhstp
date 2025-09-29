@@ -126,6 +126,93 @@ def capture_screenshot(url: str, output_path: str, width: int, height: int, full
 # 为了与实际的MCP集成，这里提供了真正的MCP调用示例
 # 在实际部署时，需要替换为真正的MCP调用
 
+def measure_content_height(html_file_path: str) -> int:
+    """测量HTML内容的实际渲染高度"""
+    try:
+        # 确保文件存在
+        if not os.path.exists(html_file_path):
+            print(f"HTML文件不存在: {html_file_path}")
+            return 0
+        
+        # 使用Playwright CLI测量内容高度
+        # 创建一个临时的JavaScript脚本来测量高度
+        temp_js_path = html_file_path.replace('.html', '_measure.js')
+        
+        measure_script = """
+        const { chromium } = require('playwright');
+        
+        (async () => {
+            const browser = await chromium.launch();
+            const page = await browser.newPage();
+            
+            // 设置视口大小
+            await page.setViewportSize({ width: 1080, height: 1440 });
+            
+            // 导航到HTML文件
+            await page.goto('file://' + process.argv[2]);
+            
+            // 等待页面加载完成
+            await page.waitForLoadState('networkidle');
+            
+            // 测量内容区域的实际渲染高度
+            const height = await page.evaluate(() => {
+                const contentCard = document.getElementById('content-card');
+                if (contentCard) {
+                    // 获取内容卡片的实际高度
+                    const rect = contentCard.getBoundingClientRect();
+                    const computedStyle = window.getComputedStyle(contentCard);
+                    
+                    // 计算实际内容高度（不包括内边距）
+                    const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
+                    const paddingBottom = parseFloat(computedStyle.paddingBottom) || 0;
+                    const contentHeight = rect.height - paddingTop - paddingBottom;
+                    
+                    return Math.round(contentHeight);
+                }
+                return 0;
+            });
+            
+            console.log(height);
+            
+            await browser.close();
+        })();
+        """
+        
+        # 写入临时JavaScript文件
+        with open(temp_js_path, 'w', encoding='utf-8') as f:
+            f.write(measure_script)
+        
+        try:
+            # 执行测量脚本
+            cmd = [
+                r"C:\Users\Administrator\AppData\Roaming\npm\npx.cmd",
+                "node",
+                temp_js_path,
+                html_file_path
+            ]
+            
+            print(f"执行高度测量命令: {' '.join(cmd)}")
+            
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+            
+            if result.returncode == 0:
+                height = int(result.stdout.strip())
+                print(f"测量到内容实际渲染高度: {height}px")
+                return height
+            else:
+                print(f"高度测量失败: {result.stderr}")
+                return 0
+                
+        finally:
+            # 清理临时文件
+            if os.path.exists(temp_js_path):
+                os.unlink(temp_js_path)
+                
+    except Exception as e:
+        print(f"高度测量异常: {str(e)}")
+        return 0
+
+
 def real_mcp_screenshot(url: str, output_path: str, width: int, height: int, full_page: bool = True) -> bool:
     """
     真正的MCP截图实现示例

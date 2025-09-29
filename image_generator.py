@@ -8,6 +8,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Optional
+from jinja2 import Template
 try:
     from mcp_interface import capture_screenshot
 except ImportError:
@@ -64,12 +65,15 @@ class ImageGenerator:
                 avatar_style = 'style="background: #f0f0f0; border: 3px solid #ddd;"'
                 print("使用占位符头像")
         
-        # 替换模板变量
-        html_content = template_content.replace('{{ main_title }}', main_title)
-        html_content = html_content.replace('{{ subtitle }}', subtitle or '💬 Add comment')
-        html_content = html_content.replace('{{ intro_text|safe }}', summary)
-        html_content = html_content.replace('{{ banner_style }}', banner_style)
-        html_content = html_content.replace('{{ avatar_style }}', avatar_style)
+        # 使用Jinja2模板引擎渲染
+        template = Template(template_content)
+        html_content = template.render(
+            main_title=main_title,
+            subtitle=subtitle or '💬 Add comment',
+            intro_text=summary,
+            banner_style=banner_style,
+            avatar_style=avatar_style
+        )
         
         return html_content
     
@@ -84,8 +88,9 @@ class ImageGenerator:
         with open(content_template_path, 'r', encoding='utf-8') as f:
             template_content = f.read()
         
-        # 替换模板变量
-        html_content = template_content.replace('{{ content_text|safe }}', page_content)
+        # 使用Jinja2模板引擎渲染
+        template = Template(template_content)
+        html_content = template.render(content_text=page_content)
         
         return html_content
     
@@ -179,7 +184,7 @@ class ImageGenerator:
                 if progress_callback:
                     progress_callback('首页生成完成', current_page, total_pages)
             
-            # 2. 生成内容页
+            # 2. 生成内容页（按分页生成）
             for i, page_content in enumerate(content_data['pages'], 1):
                 if progress_callback:
                     progress_callback(f'生成内容页第{i}页', current_page, total_pages)
@@ -214,6 +219,9 @@ class ImageGenerator:
             # 清理临时HTML文件
             self.cleanup_temp_files(timestamp)
             
+            # 自动清理2天前的图片文件
+            self.auto_cleanup_old_images(2)
+            
             return generated_images
             
         except Exception as e:
@@ -229,6 +237,39 @@ class ImageGenerator:
                 temp_file.unlink()
         except Exception as e:
             print(f"清理临时文件失败: {str(e)}")
+    
+    def auto_cleanup_old_images(self, days_old: int = 2):
+        """自动清理指定天数前的图片文件"""
+        try:
+            from datetime import datetime, timedelta
+            
+            # 计算截止时间
+            cutoff_time = datetime.now() - timedelta(days=days_old)
+            deleted_count = 0
+            
+            # 遍历output文件夹中的所有PNG文件
+            for image_file in self.output_folder.glob("*.png"):
+                try:
+                    # 获取文件修改时间
+                    file_mtime = datetime.fromtimestamp(image_file.stat().st_mtime)
+                    
+                    # 如果文件比截止时间更早，则删除
+                    if file_mtime < cutoff_time:
+                        image_file.unlink()
+                        deleted_count += 1
+                        print(f"已删除过期图片: {image_file.name}")
+                        
+                except Exception as e:
+                    print(f"删除文件 {image_file.name} 失败: {str(e)}")
+                    continue
+            
+            if deleted_count > 0:
+                print(f"自动清理完成，共删除 {deleted_count} 个过期图片文件")
+            else:
+                print("没有找到需要清理的过期图片文件")
+                
+        except Exception as e:
+            print(f"自动清理过程出错: {str(e)}")
 
 
 # 实际的Playwright MCP截图函数

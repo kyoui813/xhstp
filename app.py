@@ -19,6 +19,19 @@ from image_generator import ImageGenerator
 app = Flask(__name__)
 Config.init_app(app)
 
+# 启动时自动清理过期图片
+def startup_cleanup():
+    """应用启动时清理过期图片"""
+    try:
+        from image_generator import ImageGenerator
+        generator = ImageGenerator(Config.OUTPUT_FOLDER, 'templates')
+        generator.auto_cleanup_old_images(2)
+    except Exception as e:
+        print(f"启动清理失败: {str(e)}")
+
+# 执行启动清理
+startup_cleanup()
+
 def allowed_file(filename):
     """检查文件扩展名是否允许"""
     return '.' in filename and \
@@ -205,7 +218,13 @@ def generate():
             
             # 处理内容
             app.logger.info(f"开始AI内容处理: {main_title}")
-            content_result = ai_processor.process_content(main_title, subtitle, body_text)
+            content_result = ai_processor.process_content(
+                main_title, 
+                subtitle, 
+                body_text,
+                templates_folder=str(app.config['TEMPLATES_FOLDER']),
+                output_folder=str(app.config['OUTPUT_FOLDER'])
+            )
             
             if not content_result['success']:
                 return jsonify({

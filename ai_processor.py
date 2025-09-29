@@ -74,11 +74,67 @@ class AIContentProcessor:
         
         return self._call_deepseek_api(messages, max_tokens=200)
     
-    def smart_paragraph_split(self, text: str) -> str:
-        """智能分段 - 如果文本没有换行符，则智能插入换行符"""
+    def _split_long_paragraph(self, paragraph: str, max_chars: int) -> List[str]:
+        """分割过长的段落"""
+        if len(paragraph) <= max_chars:
+            return [paragraph]
+        
+        # 按句子分割
+        sentences = []
+        current_sentence = ""
+        
+        for char in paragraph:
+            current_sentence += char
+            # 在句号、问号、感叹号处分割
+            if char in ['。', '！', '？', '；']:
+                sentences.append(current_sentence.strip())
+                current_sentence = ""
+        
+        # 处理最后一个句子
+        if current_sentence.strip():
+            sentences.append(current_sentence.strip())
+        
+        # 合并短句子，确保不超过最大长度
+        result = []
+        current_paragraph = ""
+        
+        for sentence in sentences:
+            if len(current_paragraph + sentence) <= max_chars:
+                current_paragraph += sentence
+            else:
+                if current_paragraph:
+                    result.append(current_paragraph)
+                current_paragraph = sentence
+        
+        if current_paragraph:
+            result.append(current_paragraph)
+        
+        return result
+    
+    def smart_paragraph_split(self, text: str, max_chars_per_paragraph: int = 200) -> str:
+        """智能分段 - 如果文本没有换行符，则智能插入换行符，并限制段落字数"""
         # 检查是否包含换行符
         if '\n' in text:
-            return text
+            # 如果已有换行符，在段落之间增加一个换行
+            paragraphs = text.split('\n')
+            # 过滤空段落，为每个段落添加统一的缩进（两个汉字大小的空格）
+            non_empty_paragraphs = []
+            for p in paragraphs:
+                if p.strip():  # 只处理非空段落
+                    # 移除原有空格，然后添加统一的4个空格缩进（两个汉字大小）
+                    clean_paragraph = p.strip()
+                    
+                    # 检查段落长度，如果超过限制则分割
+                    if len(clean_paragraph) > max_chars_per_paragraph:
+                        # 按句子分割长段落
+                        split_paragraphs = self._split_long_paragraph(clean_paragraph, max_chars_per_paragraph)
+                        for split_p in split_paragraphs:
+                            indented_paragraph = '    ' + split_p  # 4个空格
+                            non_empty_paragraphs.append(indented_paragraph)
+                    else:
+                        indented_paragraph = '    ' + clean_paragraph  # 4个空格
+                        non_empty_paragraphs.append(indented_paragraph)
+            return '\n\n'.join(non_empty_paragraphs)
         
         prompt = f"""
 请分析以下文本的语义和逻辑，在合适的位置插入换行符来分段。
@@ -87,6 +143,8 @@ class AIContentProcessor:
 2. 按照逻辑和语义进行分段
 3. 每段长度适中，便于阅读
 4. 符合中文阅读习惯
+5. 段落之间使用双换行符分隔（\n\n）
+6. 每个段落开头添加4个空格（两个汉字大小的缩进）
 
 原文：
 {text}
@@ -125,6 +183,8 @@ class AIContentProcessor:
 - 内容类、强调性文字使用highlight类（红色高亮）
 - 保持语义完整性和可读性
 - 只添加HTML标签，不改变原文内容
+- 确保HTML标签正确闭合，避免显示错误
+- 段落之间保持双换行符分隔
 
 原文：
 {text}
@@ -137,12 +197,21 @@ class AIContentProcessor:
         ]
         
         result = self._call_deepseek_api(messages, max_tokens=2000)
+        
+        # 清理可能出现的HTML标签显示问题
+        import re
+        # 移除可能出现的错误HTML标签
+        result = re.sub(r'\[…html\]', '', result)
+        result = re.sub(r'\[html\]', '', result)
+        # 确保HTML标签正确闭合
+        result = re.sub(r'<strong class="([^"]*)"([^>]*)>([^<]*)</strong>', r'<strong class="\1"\2>\3</strong>', result)
+        
         return result
     
     def smart_pagination(self, text: str, max_chars_per_page: int = 220) -> List[str]:
-        """智能分页 - 按照段落完整性进行分页"""
+        """智能分页 - 按照段落进行分页，确保段落完整性"""
         # 按段落分割
-        paragraphs = text.split('\n')
+        paragraphs = text.split('\n\n')
         pages = []
         current_page = ""
         
@@ -152,20 +221,22 @@ class AIContentProcessor:
                 continue
                 
             # 检查加上这个段落是否超过限制
-            test_content = current_page + ('\n' if current_page else '') + paragraph
+            test_content = current_page + ('\n\n' if current_page else '') + paragraph
             
             # 计算实际字符数（去除HTML标签）
             clean_test = re.sub(r'<[^>]+>', '', test_content)
             
             if len(clean_test) <= max_chars_per_page:
+                # 段落可以完整放入当前页
                 current_page = test_content
             else:
-                # 当前段落太长，需要分页
+                # 段落不能完整放入当前页
                 if current_page:
+                    # 保存当前页，将段落移到下一页
                     pages.append(current_page)
                     current_page = paragraph
                 else:
-                    # 单个段落就超过限制，强制分页
+                    # 单段落就超过限制，强制分页
                     pages.append(paragraph)
                     current_page = ""
         
@@ -175,27 +246,340 @@ class AIContentProcessor:
         
         return pages
     
-    def process_content(self, main_title: str, subtitle: str, body_text: str) -> Dict:
+    def smart_pagination_by_height(self, text: str, templates_folder: str, output_folder: str) -> List[str]:
+        """智能分页 - 按照实际渲染高度进行分页，确保段落完整性"""
+        try:
+            from image_generator import ImageGenerator
+            import tempfile
+            import os
+            
+            # 创建临时图片生成器用于测量
+            temp_generator = ImageGenerator(output_folder, templates_folder)
+            
+            # 按段落分割文本，确保段落完整性
+            paragraphs = text.split('\n\n')
+            pages = []
+            current_page = ""
+            
+            # 内容页的固定尺寸
+            CONTENT_WIDTH = 1080
+            CONTENT_HEIGHT = 1440
+            # 去掉内边距后，可用高度增加
+            CONTENT_PADDING_TOP = 0
+            CONTENT_PADDING_BOTTOM = 0
+            CONTENT_PADDING_LEFT = 0
+            CONTENT_PADDING_RIGHT = 0
+            # 实际可用内容区域高度（现在占满整个视口）
+            AVAILABLE_HEIGHT = CONTENT_HEIGHT
+            
+            print(f"开始按高度分页（按段落），可用内容高度: {AVAILABLE_HEIGHT}px")
+            
+            for paragraph in paragraphs:
+                paragraph = paragraph.strip()
+                if not paragraph:
+                    continue
+                
+                # 测试添加这个段落后的内容
+                test_content = current_page + ('\n\n' if current_page else '') + paragraph
+                
+                # 测量这个内容的实际高度
+                content_height = self._measure_content_height(test_content, temp_generator)
+                
+                print(f"测试内容高度: {content_height}px, 可用高度: {AVAILABLE_HEIGHT}px")
+                
+                if content_height <= AVAILABLE_HEIGHT:
+                    # 高度合适，段落可以完整放入当前页
+                    current_page = test_content
+                else:
+                    # 高度超限，段落不能完整放入当前页
+                    if current_page:
+                        # 保存当前页，将段落移到下一页
+                        pages.append(current_page)
+                        current_page = paragraph
+                    else:
+                        # 单段落就超过限制，强制分页
+                        pages.append(paragraph)
+                        current_page = ""
+            
+            # 添加最后一页
+            if current_page:
+                pages.append(current_page)
+            
+            print(f"按高度分页完成，共生成 {len(pages)} 页")
+            return pages
+            
+        except Exception as e:
+            print(f"按高度分页失败，回退到字符数分页: {str(e)}")
+            # 如果高度分页失败，回退到原来的字符数分页
+            return self.smart_pagination(text, max_chars_per_page=220)
+    
+    def _measure_content_height(self, content: str, generator) -> int:
+        """测量HTML内容的实际渲染高度"""
+        try:
+            import tempfile
+            import os
+            from pathlib import Path
+            
+            # 生成临时HTML文件
+            html_content = generator.generate_content_html(content)
+            
+            # 创建临时文件
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False, encoding='utf-8') as f:
+                f.write(html_content)
+                temp_html_path = f.name
+            
+            try:
+                # 使用Playwright测量高度
+                height = self._measure_html_height_with_playwright(temp_html_path)
+                return height
+            finally:
+                # 清理临时文件
+                if os.path.exists(temp_html_path):
+                    os.unlink(temp_html_path)
+                    
+        except Exception as e:
+            print(f"测量内容高度失败: {str(e)}")
+            # 如果测量失败，使用更精确的估算值
+            return self._estimate_content_height_precise_from_text(content)
+    
+    def _measure_html_height_with_playwright(self, html_file_path: str) -> int:
+        """使用Playwright测量HTML文件的实际渲染高度"""
+        try:
+            # 尝试使用Playwright MCP进行实际高度测量
+            try:
+                from mcp_interface import measure_content_height
+                height = measure_content_height(html_file_path)
+                if height > 0:
+                    print(f"Playwright测量高度成功: {height}px")
+                    return height
+            except ImportError:
+                print("MCP接口不可用，使用估算方法")
+            except Exception as e:
+                print(f"MCP高度测量失败: {str(e)}")
+            
+            # 回退到精确估算方法
+            return self._estimate_content_height_precise(html_file_path)
+            
+        except Exception as e:
+            print(f"高度测量完全失败: {str(e)}")
+            # 最终回退到简单估算
+            return 800  # 默认估算高度
+    
+    def smart_pagination_by_visual_height(self, text: str, templates_folder: str, output_folder: str) -> List[str]:
+        """智能分页 - 按照实际视觉高度进行分页（使用Playwright MCP）"""
+        try:
+            from image_generator import ImageGenerator
+            import tempfile
+            import os
+            
+            # 创建临时图片生成器用于测量
+            temp_generator = ImageGenerator(output_folder, templates_folder)
+            
+            # 按段落分割文本，确保段落完整性
+            paragraphs = text.split('\n\n')
+            pages = []
+            current_page = ""
+            
+            # 内容页的固定尺寸
+            CONTENT_WIDTH = 1080
+            CONTENT_HEIGHT = 1440
+            # 去掉内边距后，可用高度增加
+            CONTENT_PADDING_TOP = 0
+            CONTENT_PADDING_BOTTOM = 0
+            # 实际可用内容区域高度（现在占满整个视口）
+            AVAILABLE_HEIGHT = CONTENT_HEIGHT
+            
+            print(f"开始按视觉高度分页（按段落），可用内容高度: {AVAILABLE_HEIGHT}px")
+            
+            for paragraph in paragraphs:
+                paragraph = paragraph.strip()
+                if not paragraph:
+                    continue
+                
+                # 测试添加这个段落后的内容
+                test_content = current_page + ('\n\n' if current_page else '') + paragraph
+                
+                # 使用Playwright MCP实际测量高度
+                visual_height = self._measure_visual_height_with_mcp(test_content, temp_generator)
+                
+                print(f"测试内容视觉高度: {visual_height}px, 可用高度: {AVAILABLE_HEIGHT}px")
+                
+                if visual_height <= AVAILABLE_HEIGHT:
+                    # 高度合适，段落可以完整放入当前页
+                    current_page = test_content
+                else:
+                    # 高度超限，段落不能完整放入当前页
+                    if current_page:
+                        # 保存当前页，将段落移到下一页
+                        pages.append(current_page)
+                        current_page = paragraph
+                    else:
+                        # 单段落就超过限制，强制分页
+                        pages.append(paragraph)
+                        current_page = ""
+            
+            # 添加最后一页
+            if current_page:
+                pages.append(current_page)
+            
+            print(f"按视觉高度分页完成，共生成 {len(pages)} 页")
+            return pages
+            
+        except Exception as e:
+            print(f"按视觉高度分页失败，回退到估算高度分页: {str(e)}")
+            # 如果视觉高度分页失败，回退到估算高度分页
+            return self.smart_pagination_by_height(text, templates_folder, output_folder)
+    
+    def _measure_visual_height_with_mcp(self, content: str, generator) -> int:
+        """使用Playwright MCP测量内容的实际视觉高度"""
+        try:
+            import tempfile
+            import os
+            
+            # 生成临时HTML文件
+            html_content = generator.generate_content_html(content)
+            
+            # 创建临时文件
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False, encoding='utf-8') as f:
+                f.write(html_content)
+                temp_html_path = f.name
+            
+            try:
+                # 使用Playwright MCP实际测量高度
+                from mcp_interface import measure_content_height
+                height = measure_content_height(temp_html_path)
+                
+                if height > 0:
+                    print(f"MCP测量视觉高度成功: {height}px")
+                    return height
+                else:
+                    print("MCP测量失败，使用估算方法")
+                    return self._estimate_content_height_precise_from_text(content)
+                    
+            finally:
+                # 清理临时文件
+                if os.path.exists(temp_html_path):
+                    os.unlink(temp_html_path)
+                    
+        except Exception as e:
+            print(f"MCP视觉高度测量失败: {str(e)}")
+            # 如果MCP测量失败，使用估算值
+            return self._estimate_content_height_precise_from_text(content)
+    
+    def _estimate_content_height_precise_from_text(self, text: str) -> int:
+        """从文本内容直接估算渲染高度"""
+        try:
+            # 基于实际CSS样式进行精确估算
+            # 内容页样式：
+            # - 字体大小：42px
+            # - 行高：1.6
+            # - 字间距：1px
+            # - 容器宽度：1080px - 100px(正文内边距) = 980px
+            # - 每行高度：42 * 1.6 = 67.2px
+            
+            # 计算每行可容纳的字符数
+            # 中文字符宽度约等于字体大小，英文字符宽度约为字体大小的0.6倍
+            # 假设平均字符宽度为42px，每行可容纳：980 / 42 ≈ 23个字符
+            
+            lines = text.split('\n')
+            total_height = 0
+            
+            for line in lines:
+                if line.strip():
+                    # 计算这行文字需要多少行显示
+                    chars_per_line = 23  # 基于980px可用宽度
+                    line_count = max(1, len(line) // chars_per_line + (1 if len(line) % chars_per_line > 0 else 0))
+                    total_height += line_count * 67.2  # 每行67.2px
+                else:
+                    # 空行，给一些间距
+                    total_height += 20
+            
+            return int(total_height)
+            
+        except Exception as e:
+            print(f"文本高度估算失败: {str(e)}")
+            return 800
+
+    def _estimate_content_height_precise(self, html_file_path: str) -> int:
+        """精确估算HTML内容的渲染高度"""
+        try:
+            # 读取HTML文件内容
+            with open(html_file_path, 'r', encoding='utf-8') as f:
+                html_content = f.read()
+            
+            # 提取文本内容（去除HTML标签）
+            import re
+            text_content = re.sub(r'<[^>]+>', '', html_content)
+            
+            # 基于实际CSS样式进行精确估算
+            # 内容页样式：
+            # - 字体大小：42px
+            # - 行高：1.6
+            # - 字间距：1px
+            # - 容器宽度：1080px - 100px(左右内边距) = 980px
+            # - 每行高度：42 * 1.6 = 67.2px
+            
+            # 计算每行可容纳的字符数
+            # 中文字符宽度约等于字体大小，英文字符宽度约为字体大小的0.6倍
+            # 假设平均字符宽度为42px，每行可容纳：980 / 42 ≈ 23个字符
+            
+            lines = text_content.split('\n')
+            total_height = 0
+            
+            for line in lines:
+                if line.strip():
+                    # 计算这行文字需要多少行显示
+                    chars_per_line = 23  # 基于980px可用宽度
+                    line_count = max(1, len(line) // chars_per_line + (1 if len(line) % chars_per_line > 0 else 0))
+                    total_height += line_count * 67.2  # 每行67.2px
+                else:
+                    # 空行，给一些间距
+                    total_height += 20
+            
+            print(f"精确估算高度: {total_height}px")
+            return int(total_height)
+            
+        except Exception as e:
+            print(f"精确估算失败: {str(e)}")
+            return 800
+    
+    def process_content(self, main_title: str, subtitle: str, body_text: str, templates_folder: str = None, output_folder: str = None, max_chars_per_paragraph: int = 200) -> Dict:
         """完整的内容处理流程"""
         try:
             # 1. 生成智能摘要（用于首页）
             summary = self.generate_summary(body_text)
             
-            # 2. 智能分段
-            segmented_text = self.smart_paragraph_split(body_text)
+            # 2. 智能分段，限制段落字数
+            segmented_text = self.smart_paragraph_split(body_text, max_chars_per_paragraph)
             
             # 3. 添加文字样式
             styled_text = self.add_text_styling(segmented_text)
             
-            # 4. 智能分页
-            pages = self.smart_pagination(styled_text)
+            # 4. 智能分页 - 优先使用按视觉高度分页，如果失败则回退到估算高度分页，最后回退到字符数分页
+            if templates_folder and output_folder:
+                try:
+                    # 优先使用真正的视觉高度分页（使用Playwright MCP）
+                    pages = self.smart_pagination_by_visual_height(styled_text, templates_folder, output_folder)
+                    print("使用按视觉高度分页成功")
+                except Exception as e:
+                    print(f"按视觉高度分页失败，回退到估算高度分页: {str(e)}")
+                    try:
+                        # 回退到估算高度分页
+                        pages = self.smart_pagination_by_height(styled_text, templates_folder, output_folder)
+                        print("使用按估算高度分页成功")
+                    except Exception as e2:
+                        print(f"按估算高度分页失败，回退到字符数分页: {str(e2)}")
+                        pages = self.smart_pagination(styled_text, max_chars_per_page=220)
+            else:
+                # 如果没有提供模板和输出文件夹路径，使用字符数分页
+            pages = self.smart_pagination(styled_text, max_chars_per_page=220)
             
             return {
                 'success': True,
                 'main_title': main_title,
                 'subtitle': subtitle,
                 'summary': summary,
-                'pages': pages,
+                'pages': pages,  # 恢复分页数组
                 'total_pages': len(pages)
             }
             
