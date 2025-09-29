@@ -107,17 +107,15 @@
 
 ---
 
-### 里程碑四：健壮性与交付准备
+### 里程碑四：交付准备
 
-**目标**：为应用增加错误处理能力、编写所有交付文档、并准备好部署文件，确保项目稳定可靠且完整。
+**目标**：编写所有交付文档，并准备好部署文件，确保项目完整可交付。
 
 **执行步骤**:
 
-1.  **实现错误处理**: 根据 `rules.md` 的规则，为后端代码增加输入验证和`try...except`异常捕获逻辑。
-2.  **编写单元测试**: 将 `pytest` 添加到 `requirements.txt`。使用 `pytest` 框架为后端的核心AI处理函数编写单元测试。
-3.  **编写部署文件**:
+1.  **编写部署文件**:
     * **指令**: “Gemini，请为我们的Flask应用编写一个 `Dockerfile`。它应该基于 **Python 3.8** 的官方镜像，能安装Playwright的依赖和浏览器核心，复制我们的项目文件，安装`requirements.txt`中的依赖，并最终通过`gunicorn`或类似工具来启动Web服务。”
-4.  **撰写交付文档**:
+2.  **撰写交付文档**:
     * **`README.md`**: 指令：“Gemini，请为项目撰写 `README.md`。内容需包含项目简介、技术栈和亮点，并引导用户查阅`manual.md`。”
     * **`manual.md`**: 指令：“Gemini，请根据`requirements.txt`和`app.py`的代码，为本项目撰写一份详细的`manual.md`，说明如何在本地（非Docker）环境下配置和运行。”
     * **`deployment.md`**: 指令：“Gemini，请撰写 `deployment.md`，详细说明如何使用`Dockerfile`在我的CentOS 7.9服务器上部署和运行这个应用。”
@@ -125,14 +123,14 @@
 
 **验收成果物**:
 
-* **最终版的 `app.py` 和所有项目文件**，包括 `Dockerfile`。
+* **部署文件**: 包含可用的 `Dockerfile`。
 * **完整的交付文档**: `README.md`, `manual.md`, `deployment.md`, `experience.md`。
-* **验收动作**: 我会尝试各种“异常操作”，应用应该能给出清晰的错误提示。所有文档内容详实、清晰。
+* **验收动作**: 我会根据 `deployment.md` 尝试构建与运行容器，并检查文档内容是否详实清晰。
 
 **里程碑存档 (Git Commit)**:
 
 * 在我验收通过后，执行 `git add .`。
-* 然后执行 `git commit -m "chore: add error handling, tests, and all documentation"`。
+* 然后执行 `git commit -m "chore: add deployment files and all documentation"`。
 
 ---
 
