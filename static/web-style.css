@@ -1599,7 +1599,7 @@ body {
 
 .progress-steps-vertical .step {
     display: flex;
-    align-items: flex-start;
+    align-items: center; /* 垂直居中，使内容与左侧icon对齐 */
     gap: 15px;
     padding: 15px 20px;
     background: #f8f9fa;
@@ -1638,7 +1638,9 @@ body {
 .progress-steps-vertical .step-content {
     flex: 1;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
 }
 
@@ -1655,7 +1657,19 @@ body {
     height: 20px;
     border-radius: 50%;
     background: #e1e5e9;
+    position: relative;
     transition: all 0.3s ease;
+}
+
+.progress-steps-vertical .step-status::after {
+    content: '•';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #9aa3af;
+    font-size: 14px;
+    line-height: 1;
 }
 
 .progress-steps-vertical .step.active {
@@ -1674,6 +1688,13 @@ body {
 
 .progress-steps-vertical .step.active .step-status {
     background: #667eea;
+}
+
+.progress-steps-vertical .step.active .step-status::after {
+    content: '⚙';
+    color: #ffffff;
+    font-size: 14px;
+    animation: spin 1s linear infinite;
 }
 
 .progress-steps-vertical .step.completed {
@@ -1696,15 +1717,14 @@ body {
 }
 
 .progress-steps-vertical .step.completed .step-status::after {
-    content: '\f00c';
-    font-family: 'Font Awesome 5 Free';
-    font-weight: 900;
+    content: '✔';
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
     color: white;
-    font-size: 10px;
+    font-size: 12px;
+    animation: none;
 }
 
 /* ===== 自定义创作灵感弹窗样式 ===== */
@@ -2315,4 +2335,51 @@ body {
     font-size: 14px;
     color: #7f8c8d;
     font-weight: 500;
+}
+
+/* ===== 覆盖通用.step样式，改为蓝色空心圆环并放大 ===== */
+.progress-steps-vertical .step-status {
+    width: 26px;
+    height: 26px;
+    background: transparent;
+    border: 2px solid #667eea; /* 蓝色空心圆环 */
+    display: flex;
+    align-items: center;
+    justify-content: center; /* 确保内容上下左右居中 */
+}
+
+.progress-steps-vertical .step-status::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 1; /* 覆盖通用规则中设为0的不透明度 */
+}
+
+/* 进行中：旋转环，顶部透明形成加载视觉 */
+.progress-steps-vertical .step.active .step-status {
+    border-width: 3px;
+    border-color: #667eea;
+    border-top-color: transparent;
+    animation: spin 0.9s linear infinite;
+}
+
+.progress-steps-vertical .step.active .step-status::after {
+    content: '';
+}
+
+/* 完成：实心蓝底配白色对号 */
+.progress-steps-vertical .step.completed .step-status {
+    background: transparent; /* 不再显示圆环或圆点 */
+    border: none; /* 去掉边框，仅保留对号 */
+}
+
+.progress-steps-vertical .step.completed .step-status::after {
+    content: '✔';
+    color: #667eea; /* 对号蓝色，更清晰 */
+    font-size: 18px; /* 放大对号 */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%); /* 再次精确居中 */
 }
