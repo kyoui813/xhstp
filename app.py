@@ -10,7 +10,7 @@ import requests
 from pathlib import Path
 from datetime import datetime
 from werkzeug.utils import secure_filename
-from flask import Flask, render_template, request, jsonify, send_from_directory, flash, redirect, url_for
+from flask import Flask, render_template, request, jsonify, send_from_directory, flash, redirect, url_for, make_response
 
 from config import Config
 from ai_processor import AIContentProcessor
@@ -60,6 +60,14 @@ def validate_deepseek_api_key(api_key):
 @app.route('/')
 def index():
     """首页路由 - 显示表单界面"""
+    # 为匿名用户分配稳定的 uid Cookie，用于区分并覆盖其头像文件
+    uid = request.cookies.get('uid')
+    if not uid:
+        uid = uuid.uuid4().hex
+        resp = make_response(render_template('index.html'))
+        # 两年有效期，HttpOnly，限制跨站
+        resp.set_cookie('uid', uid, max_age=60*60*24*365*2, httponly=True, samesite='Lax')
+        return resp
     return render_template('index.html')
 
 @app.route('/validate_key', methods=['POST'])
@@ -175,7 +183,7 @@ def generate():
                     'message': '不支持的图片格式，请上传PNG、JPG、JPEG、GIF或WebP格式的图片'
                 })
         
-        # 处理头像数据
+        # 处理头像数据，采用基于用户 uid 的同名覆盖策略
         avatar_data = request.form.get('avatar_data')
         avatar_path = None
         
@@ -184,32 +192,41 @@ def generate():
             app.logger.info(f"头像数据长度: {len(avatar_data)}")
             app.logger.info(f"头像数据前100字符: {avatar_data[:100]}")
         
+        # 取用户 uid，没有则生成一次性 uid 仅用于此次命名
+        user_uid = request.cookies.get('uid') or uuid.uuid4().hex
+
+        avatars_dir = app.config['UPLOAD_FOLDER'] / 'avatars'
+        try:
+            avatars_dir.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
+
+        # 1 有前端上传的头像数据 则解码并覆盖写入 {uid}.png
         if avatar_data:
             try:
-                # 保存头像数据为临时文件
                 import base64
                 if avatar_data.startswith('data:image'):
-                    # 移除data:image前缀
                     header, data = avatar_data.split(',', 1)
                     image_data = base64.b64decode(data)
-                    
-                    # 生成头像文件名
-                    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-                    avatar_filename = f"avatar_{timestamp}_{uuid.uuid4().hex[:8]}.jpg"
-                    avatar_path = app.config['UPLOAD_FOLDER'] / avatar_filename
-                    
-                    # 保存头像文件
+
+                    avatar_path = avatars_dir / f"{user_uid}.png"
                     with open(avatar_path, 'wb') as f:
                         f.write(image_data)
-                    
-                    app.logger.info(f"头像已保存: {avatar_filename}, 路径: {avatar_path}")
+                    app.logger.info(f"头像已覆盖保存: {avatar_path}")
                 else:
                     app.logger.warning("无效的头像数据格式")
+                    avatar_path = None
             except Exception as e:
                 app.logger.error(f"头像保存失败: {str(e)}")
                 avatar_path = None
         else:
-            app.logger.info("没有收到头像数据，将使用默认头像")
+            # 2 未上传则尝试复用历史头像 {uid}.png 若存在 否则继续使用默认头像
+            history_avatar = avatars_dir / f"{user_uid}.png"
+            if history_avatar.exists():
+                avatar_path = history_avatar
+                app.logger.info(f"使用历史头像: {avatar_path}")
+            else:
+                app.logger.info("没有收到头像数据，也未找到历史头像，将使用默认头像")
         
         # AI内容处理（兼容前端已分段/加样式的文本）
         try:
