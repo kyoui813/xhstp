@@ -873,7 +873,8 @@ function simulateProgress() {
     const steps = [
         { id: 'step1', text: 'AI正在分析内容...', duration: 3000 },
         { id: 'step2', text: '智能分页处理中...', duration: 2000 },
-        { id: 'step3', text: '准备生成图片...', duration: 1000 }
+        { id: 'step3', text: '样式优化处理中...', duration: 1200 },
+        { id: 'step_backend', text: '后端处理中，请耐心等待...', duration: 1500 }
     ];
     
     let currentStep = 0;
@@ -882,8 +883,10 @@ function simulateProgress() {
     
     function updateStep() {
         if (currentStep >= steps.length) {
-            // 进入图片生成阶段
-            updateProgressText('准备生成图片...');
+            // 后端处理阶段作为等待生成的统一文案
+            updateProgressText('后端处理中，请耐心等待...');
+            // 在等待后端响应时，让进度条缓慢前进到60%
+            simulateWaitingProgress();
             return;
         }
         
@@ -902,6 +905,17 @@ function simulateProgress() {
         
         setTimeout(() => {
             // 完成当前步骤
+            if (step.id === 'step_backend') {
+                // 后端处理步骤保持激活状态，持续旋转，不标记为完成
+                stepElement.classList.add('active');
+                stepElement.classList.remove('completed');
+                elapsedTime += step.duration;
+                currentStep++;
+                updateProgressText('后端处理中，请耐心等待...');
+                simulateWaitingProgress();
+                return;
+            }
+
             stepElement.classList.remove('active');
             stepElement.classList.add('completed');
             
@@ -910,14 +924,16 @@ function simulateProgress() {
             
             if (currentStep < steps.length) {
                 updateStep();
-        } else {
-            // 进入等待后端响应阶段
-            updateProgressText('等待后端处理完成...');
-            progressFill.style.width = '30%';
-            
-            // 在等待后端响应时，让进度条缓慢前进到60%
-            simulateWaitingProgress();
-        }
+            } else {
+                // 进入“后端处理”等待阶段
+                const backendStep = document.getElementById('step_backend');
+                if (backendStep) {
+                    backendStep.classList.add('active');
+                    backendStep.classList.remove('completed');
+                }
+                updateProgressText('后端处理中，请耐心等待...');
+                simulateWaitingProgress();
+            }
         }, step.duration);
     }
     
@@ -930,6 +946,13 @@ function updateImageGenerationProgress(step, currentPage, totalPages) {
     const progressFill = document.getElementById('progressFill');
     const progressText = document.getElementById('progressText');
     
+    // 一旦进入图片生成阶段，结束“后端处理”旋转并标记完成
+    const backendStep = document.getElementById('step_backend');
+    if (backendStep) {
+        backendStep.classList.remove('active');
+        backendStep.classList.add('completed');
+    }
+
     // 图片生成阶段占40%的进度（60%-100%）
     const imageProgress = 60 + (currentPage / totalPages) * 40;
     progressFill.style.width = Math.min(imageProgress, 100) + '%';
@@ -950,7 +973,11 @@ function updateImageGenerationProgress(step, currentPage, totalPages) {
 function updateProgressText(text) {
     const progressText = document.getElementById('progressText');
     if (progressText) {
-        progressText.textContent = text;
+        if (text && text.indexOf('后端处理') !== -1) {
+            progressText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 后端处理中，请耐心等待...';
+        } else {
+            progressText.textContent = text;
+        }
     }
 }
 

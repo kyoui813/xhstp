@@ -88,6 +88,21 @@ class ImageGenerator:
         with open(content_template_path, 'r', encoding='utf-8') as f:
             template_content = f.read()
         
+        # 在渲染前进行一次内容清洗，移除可能残留的 Markdown 围栏或孤立语言标记
+        try:
+            import re
+            if page_content:
+                t = page_content.replace('\r\n', '\n').replace('\r', '\n')
+                # 去掉BOM
+                t = t.lstrip('\ufeff')
+                # 移除开头的```、``` html等围栏行
+                t = re.sub(r"^\s*```\s*[\w-]*\s*$", "", t, flags=re.M)
+                # 移除文本开头（或紧随空白）单独一行的 html 或 HTML
+                t = re.sub(r"^\s*(?:<p[^>]*>\s*)?(?:`{0,3}\s*)?(html|HTML)\s*(?:</p>)?\s*(\r?\n)+", "", t)
+                page_content = t
+        except Exception:
+            pass
+
         # 使用Jinja2模板引擎渲染
         template = Template(template_content)
         html_content = template.render(content_text=page_content)
@@ -202,7 +217,7 @@ class ImageGenerator:
                     content_html_path,
                     str(content_image_path),
                     1080, 1440,  # 内容页视口尺寸
-                    True  # 内容页需要fullPage显示圆角容器
+                    False  # 强制固定3:4视口，避免高度漂移
                 )
                 
                 if content_success:

@@ -211,19 +211,29 @@ def generate():
         else:
             app.logger.info("没有收到头像数据，将使用默认头像")
         
-        # AI内容处理
+        # AI内容处理（兼容前端已分段/加样式的文本）
         try:
             # 初始化AI处理器
             ai_processor = AIContentProcessor(api_key)
             
             # 处理内容
             app.logger.info(f"开始AI内容处理: {main_title}")
+            # 如果前端传过来的 body_text 已经做了段落与样式处理
+            # 约定通过 hidden 字段 `already_segmented` 或自动检测来决定
+            already_segmented_flag = request.form.get('already_segmented', '').strip() == '1'
+            if not already_segmented_flag:
+                # 简单自动检测：若包含两个以上的双换行或包含我们定义的 strong 类名，则视为已处理
+                import re
+                if len(re.findall(r"\n\n", body_text)) >= 2 or re.search(r"<strong\s+class=\"(title|highlight)\"", body_text):
+                    already_segmented_flag = True
+
             content_result = ai_processor.process_content(
                 main_title, 
                 subtitle, 
-                body_text,
+                ai_processor.normalize_frontend_text(body_text) if already_segmented_flag else body_text,
                 templates_folder=str(app.config['TEMPLATES_FOLDER']),
-                output_folder=str(app.config['OUTPUT_FOLDER'])
+                output_folder=str(app.config['OUTPUT_FOLDER']),
+                already_segmented=already_segmented_flag
             )
             
             if not content_result['success']:
