@@ -15,15 +15,91 @@
         <div class="cover-avatar" {{ avatar_style }}></div>
         
         <!-- 标题 -->
-        <h1 class="cover-title">{{ main_title }}</h1>
+        <h1 class="cover-title" id="main-title">{{ main_title }}</h1>
         
         <!-- 副标题 -->
-        <div class="cover-subtitle">{{ subtitle }}</div>
+        <div class="cover-subtitle" id="main-subtitle">{{ subtitle }}</div>
         
         <!-- 内容 -->
         <div class="cover-content">
             {{ intro_text|safe }}
         </div>
     </div>
+    
+    <script>
+        // 自动调整副标题字号以适应1行显示
+        function adjustSubtitleFontSize() {
+            console.log('=== 开始调整副标题字号 ===');
+            const subtitleElement = document.getElementById('main-subtitle');
+            if (!subtitleElement) {
+                console.log('未找到副标题元素 main-subtitle');
+                return;
+            }
+            console.log('找到副标题元素:', subtitleElement);
+            console.log('副标题文本:', subtitleElement.textContent);
+            
+            // 直接设置样式，移除所有限制
+            subtitleElement.style.fontSize = '24px'; // 设置一个较小的字号
+            subtitleElement.style.whiteSpace = 'normal';
+            subtitleElement.style.overflow = 'visible';
+            subtitleElement.style.textOverflow = 'unset';
+            
+            console.log('已移除副标题的所有限制，设置为24px字号');
+        }
+
+        // 自动调整标题字号以适应2行显示
+        function adjustTitleFontSize() {
+            console.log('=== 开始调整标题字号 ===');
+            const titleElement = document.getElementById('main-title');
+            if (!titleElement) {
+                console.log('未找到标题元素 main-title');
+                return;
+            }
+            console.log('找到标题元素:', titleElement);
+            console.log('标题文本:', titleElement.textContent);
+            
+            // 直接设置样式，移除所有限制
+            titleElement.style.fontSize = '40px'; // 先设置一个较小的字号
+            titleElement.style.whiteSpace = 'normal';
+            titleElement.style.maxHeight = 'none';
+            titleElement.style.overflow = 'visible';
+            titleElement.style.display = 'block';
+            titleElement.style.webkitLineClamp = 'unset';
+            titleElement.style.webkitBoxOrient = 'unset';
+            
+            console.log('已移除标题的所有高度限制，设置为40px字号');
+        }
+        
+        // 页面加载完成后调整字号
+        function initFontAdjustment() {
+            console.log('开始初始化字号调整...');
+            // 增加延迟时间，确保样式已加载
+            setTimeout(() => {
+                console.log('延迟执行字号调整...');
+                adjustSubtitleFontSize();
+                adjustTitleFontSize();
+            }, 500);
+        }
+        
+        // 立即执行一次
+        console.log('文档状态:', document.readyState);
+        console.log('开始执行字号调整...');
+        
+        // 多次尝试执行，确保能成功
+        setTimeout(initFontAdjustment, 100);
+        setTimeout(initFontAdjustment, 500);
+        setTimeout(initFontAdjustment, 1000);
+        setTimeout(initFontAdjustment, 2000);
+        
+        // 页面加载完成后再次执行
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initFontAdjustment);
+        } else {
+            initFontAdjustment();
+        }
+        
+        // 窗口加载完成后再次执行（确保所有资源加载完成）
+        window.addEventListener('load', initFontAdjustment);
+    </script>
 </body>
 </html>

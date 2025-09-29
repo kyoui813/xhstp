@@ -120,6 +120,13 @@
                                     <div class="inspiration-desc">商业思维与职场智慧</div>
                                 </div>
                             </div>
+                            <div class="inspiration-item" onclick="generateInspirationContent('心灵疗愈')">
+                                <div class="inspiration-icon">🕊️</div>
+                                <div class="inspiration-text">
+                                    <div class="inspiration-title">心灵疗愈</div>
+                                    <div class="inspiration-desc">内心平静与自我关爱</div>
+                                </div>
+                            </div>
                             <div class="inspiration-item" onclick="showCustomInspirationModal()">
                                 <div class="inspiration-icon">✨</div>
                                 <div class="inspiration-text">
@@ -178,17 +185,19 @@
                             </div>
 
                             <div class="form-group">
-                                <label for="subtitle">副标题（可选）</label>
+                                <label for="subtitle">副标题（可选，10字以内）</label>
                                 <input type="text" id="subtitle" name="subtitle" placeholder="添加补充说明或引人注目的副标题" maxlength="30">
                                 <small class="form-hint">用于补充主标题，增加吸引力</small>
                             </div>
 
                             <div class="form-group">
                                 <label for="body_text">正文内容</label>
-                                <textarea id="body_text" name="body_text" placeholder="请输入您的正文内容，AI将智能分段和排版..." rows="8"></textarea>
+                                <textarea id="body_text" name="body_text" placeholder="请输入您的正文内容，AI将智能分段和排版..." rows="12"></textarea>
                                 <small class="form-hint">AI将自动优化段落结构和重点标注</small>
                             </div>
 
+                            <!-- 减少间距 -->
+                            <div style="margin-bottom: 15px;"></div>
 
                             <!-- 提交按钮 -->
                             <div class="form-actions">

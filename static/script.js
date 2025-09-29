@@ -388,6 +388,18 @@ function formatFileSize(bytes) {
 function setupFormValidation() {
     const form = document.getElementById('generateForm');
     
+    // 为副标题输入框添加实时长度验证
+    const subtitleInput = document.getElementById('subtitle');
+    if (subtitleInput) {
+        subtitleInput.addEventListener('input', function(e) {
+            const value = e.target.value;
+            if (value.length > 10) {
+                e.target.value = value.substring(0, 10);
+                showNotification('副标题不能超过10个字', 'warning');
+            }
+        });
+    }
+    
     form.addEventListener('submit', async function(e) {
         e.preventDefault();
         console.log('表单提交事件触发');
@@ -414,15 +426,24 @@ function setupFormValidation() {
  */
 function validateForm() {
     const mainTitle = document.getElementById('main_title').value.trim();
+    const subtitle = document.getElementById('subtitle').value.trim();
     const bodyText = document.getElementById('body_text').value.trim();
     const apiKey = document.getElementById('api_key').value.trim();
     
     console.log('表单验证开始:', {
         mainTitle: mainTitle,
+        subtitle: subtitle,
         bodyText: bodyText ? `${bodyText.substring(0, 50)}...` : '空',
         apiKey: apiKey ? '已输入' : '未输入',
         isApiKeyValid: isApiKeyValid
     });
+    
+    // 验证副标题长度
+    if (subtitle && subtitle.length > 10) {
+        showNotification('副标题不能超过10个字', 'warning');
+        document.getElementById('subtitle').focus();
+        return false;
+    }
     
     if (!apiKey) {
         showNotification('请输入API密钥', 'warning');
@@ -1512,9 +1533,16 @@ function fillInspirationTemplate(title, subtitle, content) {
     const subtitleInput = document.getElementById('subtitle');
     const bodyTextInput = document.getElementById('body_text');
     
+    // 验证副标题长度，如果超过10个字则截断
+    let processedSubtitle = subtitle;
+    if (subtitle && subtitle.length > 10) {
+        processedSubtitle = subtitle.substring(0, 10);
+        console.log('副标题超过10个字，已截断:', subtitle, '->', processedSubtitle);
+    }
+    
     // 填充内容
     mainTitleInput.value = title;
-    subtitleInput.value = subtitle;
+    subtitleInput.value = processedSubtitle;
     bodyTextInput.value = content;
     
     // 添加填充动画效果
@@ -1554,7 +1582,7 @@ function showInspirationProgressModal() {
                 </div>
                 <div class="modal-content">
                     <div class="progress-description">
-                        <i class="fas fa-brain"></i>
+                        <i class="fas fa-magic"></i>
                         <p>正在为您生成<span id="inspirationTypeName">${currentInspirationType}</span>的创作灵感...</p>
                     </div>
                     <div class="progress-steps-vertical">
