@@ -35,6 +35,7 @@
 
 ---
 
+
 ## 里程碑一：构建并验证核心视觉引擎 (TDD流程) 🔄
 
 ### 执行步骤记录
@@ -521,4 +522,15 @@
 
 ### 风险与后续
 - 依赖版本建议收紧：Jinja2==3.1.4、MarkupSafe==2.1.5，降低潜在不兼容风险。
-- 若需进一步减小镜像体积，可改为 B 方案 使用 Python Playwright API，当前按考试要求保留 MCP CLI 路线。
+
+## 里程碑五：项目交付 ✅
+
+### 执行步骤记录 2025-09-30
+- 创建 GitHub 公开仓库：`kyoui813/xhstp`。
+- 配置远端地址：`git remote set-url origin https://github.com/kyoui813/xhstp.git`。
+- 首次推送：`git push -u origin main`，提示 new branch main -> main，设置为跟踪分支。
+
+### 验收信息
+- 远程仓库地址：`https://github.com/kyoui813/xhstp`。
+- 检查项：提交历史完整、文档齐全、Dockerfile 与部署文档已包含。
+
