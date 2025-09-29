@@ -37,7 +37,7 @@
                 </div>
                 <div class="logo">
                     <i class="fas fa-magic"></i>
-                    <span class="logo-title">小红书图文生成器</span>
+                    <span class="logo-title">小红书图文生成魔法神器</span>
                 </div>
             </div>
         </header>
@@ -288,10 +288,15 @@
                         <div class="result-section" id="resultSection" style="display: none;">
                             <div class="result-header">
                                 <h3>生成结果</h3>
-                                <button type="button" class="new-generation" onclick="startNewGeneration()">
-                                    <i class="fas fa-plus"></i>
-                                    新建生成
-                                </button>
+                                <div class="result-actions">
+                                    <button type="button" class="download-all-btn" id="downloadAllBtn" style="display: none;">
+                                        <i class="fas fa-download"></i> 全部下载
+                                    </button>
+                                    <button type="button" class="new-generation" onclick="startNewGeneration()">
+                                        <i class="fas fa-plus"></i>
+                                        新建生成
+                                    </button>
+                                </div>
                             </div>
                             <div class="result-content" id="resultContent"></div>
                         </div>

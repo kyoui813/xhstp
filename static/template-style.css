@@ -133,6 +133,14 @@ body.cover-page .cover-avatar {
     color: #000;
     margin: 0 50px 20px 50px; /* 调整为原来容器内边距的值 */
     line-height: 1.2;
+    max-height: 3.6em; /* 限制最大高度为3行 (1.2em * 3) */
+    overflow: hidden; /* 隐藏超出的内容 */
+    display: -webkit-box;
+    -webkit-line-clamp: 3; /* 限制显示最多3行 */
+    -webkit-box-orient: vertical;
+    text-overflow: ellipsis; /* 超出部分显示省略号 */
+    word-wrap: break-word;
+    overflow-wrap: break-word;
 }
 
 /* 首页专用标题样式 - 适配540x720px视口 */
@@ -145,11 +153,12 @@ body.cover-page .cover-title {
     white-space: normal !important;
     height: auto;
     min-height: 1.2em;
-    max-height: none !important;
-    overflow: visible !important;
-    display: block !important;
-    -webkit-line-clamp: unset !important;
-    -webkit-box-orient: unset !important;
+    max-height: 3.6em !important; /* 限制最大高度为3行 (1.2em * 3) */
+    overflow: hidden !important; /* 隐藏超出的内容 */
+    display: -webkit-box !important;
+    -webkit-line-clamp: 3 !important; /* 限制显示最多3行 */
+    -webkit-box-orient: vertical !important;
+    text-overflow: ellipsis; /* 超出部分显示省略号 */
 }
 
 .cover-subtitle {

@@ -7,6 +7,7 @@
 let isApiKeyValid = false;
 let isGenerating = false;
 let currentFetchController = null; // 用于取消网络请求
+let lastDownloadedImages = []; // 缓存上次生成的图片列表
 
 // 头像裁剪相关变量
 let cropData = {
@@ -41,9 +42,20 @@ function initializeApp() {
     setupFormValidation();
     setupNotificationSystem();
     setupAvatarUpload();
+    setupDownloadAllButton();
     
     // 添加一些可爱的交互效果
     addInteractiveEffects();
+}
+
+/**
+ * 设置全部下载按钮
+ */
+function setupDownloadAllButton() {
+    const downloadAllBtn = document.getElementById('downloadAllBtn');
+    if (downloadAllBtn) {
+        downloadAllBtn.addEventListener('click', downloadAllImages);
+    }
 }
 
 /**
@@ -506,6 +518,9 @@ async function performFormSubmission() {
     const generateBtn = document.getElementById('generateBtn');
     const formData = new FormData(form);
     
+    // 先清空之前的生成结果
+    clearPreviousResults();
+    
     // 创建AbortController用于取消请求
     currentFetchController = new AbortController();
     
@@ -591,7 +606,6 @@ function displayResult(data) {
                 <div class="result-item">
                     <img src="${image.url}" alt="${data.title} - 第${index + 1}页" />
                     <div class="result-item-info">
-                        <div class="result-item-title">${data.title} - 第${index + 1}页</div>
                         <div class="result-item-actions">
                             <button class="download-btn" onclick="downloadImage('${image.url}', '${image.filename}')">
                                 <i class="fas fa-download"></i> 下载
@@ -603,6 +617,8 @@ function displayResult(data) {
         });
         
         resultContent.innerHTML = resultHTML;
+        document.getElementById('downloadAllBtn').style.display = 'inline-flex'; // 显示全部下载按钮
+        lastDownloadedImages = data.images; // 缓存图片列表用于全部下载
     } else {
         resultContent.innerHTML = `
             <div style="text-align: center; padding: 40px; color: #666;">
@@ -636,6 +652,29 @@ function downloadImage(url, filename) {
 }
 
 /**
+ * 全部下载图片
+ */
+function downloadAllImages() {
+    if (lastDownloadedImages.length === 0) {
+        showNotification('没有可下载的图片', 'warning');
+        return;
+    }
+
+    showNotification(`开始下载全部 ${lastDownloadedImages.length} 张图片...`, 'info');
+
+    let delay = 0;
+    lastDownloadedImages.forEach((image, index) => {
+        setTimeout(() => {
+            downloadImage(image.url, image.filename);
+            if (index === lastDownloadedImages.length - 1) {
+                showNotification('全部图片下载完成！', 'success');
+            }
+        }, delay);
+        delay += 500; // 每隔0.5秒触发一次下载，避免浏览器拦截
+    });
+}
+
+/**
  * 填充灵感模板
  */
 function fillInspirationTemplate(title, content) {
@@ -665,25 +704,29 @@ function fillInspirationTemplate(title, content) {
 }
 
 /**
- * 开始新的生成任务
+ * 清空之前的生成结果
  */
-function startNewGeneration() {
+function clearPreviousResults() {
     const resultSection = document.getElementById('resultSection');
-    const form = document.getElementById('generateForm');
+    const resultContent = document.getElementById('resultContent');
     
     // 隐藏结果区域
     resultSection.style.display = 'none';
-    
-    // 清空表单（保留API密钥和头像）
-    document.getElementById('main_title').value = '';
-    document.getElementById('subtitle').value = '';
-    document.getElementById('body_text').value = '';
-    // 不清空API密钥和头像，它们已经存储在localStorage中
-    
+    resultContent.innerHTML = ''; // 清空结果内容
+    document.getElementById('downloadAllBtn').style.display = 'none'; // 隐藏全部下载按钮
+    lastDownloadedImages = []; // 清空上次下载缓存
+}
+
+/**
+ * 开始新的生成任务
+ */
+function startNewGeneration() {
+    clearPreviousResults();
+
     // 滚动到表单顶部
-    form.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('generateForm').scrollIntoView({ behavior: 'smooth' });
     
-    showNotification('已清空表单，可以开始新的创作', 'info');
+    showNotification('已清空结果区，可以开始新的创作', 'info');
 }
 
 /**
